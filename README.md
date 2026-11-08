@@ -1,179 +1,62 @@
-# RAG Docs Assistant
+# RAG Docs Assistant — cited answers over company docs, or honest abstention
 
-A production-grade **Retrieval-Augmented Generation (RAG)** assistant over company
-documentation: hybrid search (vector + full-text, fused with RRF), reranking, cited
-answer generation with abstention, and RAGAS-style offline evaluation.
+Retrieval-Augmented Generation assistant with hybrid search (vector + full-text fused with RRF), reranking, and cited answer generation that says "I don't know" when the docs don't contain the answer.
 
-> Built by hand and with AI assistance (Claude Code): I set the architecture and eval gates, wrote the tests and docs, and reviewed every change.
->
-> ✅ **Live-verified** against a real LLM API (opencode Zen, free `beam-free` model, 2026-11-05) — see `docs/LIVE_VERIFIED.md`.
+![Python](https://img.shields.io/badge/python-3.11+-blue) ![FastAPI](https://img.shields.io/badge/fastapi-API-green) ![Tests](https://img.shields.io/badge/tests-51%20offline-success) ![License](https://img.shields.io/badge/license-MIT-yellow)
 
-## Demo
+🚀 **[Try the live demo — no install](https://tiagoccepp.github.io/rag-docs-assistant/?demo=1)** — pre-recorded real responses, loads in seconds.
 
-**Try it now (no install):** [instant demo](https://tiagoccepp.github.io/rag-docs-assistant/?demo=1) — pre-recorded real responses, loads in seconds.
+![RAG Docs Assistant demo UI](https://github.com/tiagoccepp/rag-docs-assistant/raw/main/docs/img/ui.png)
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/tiagoccepp/rag-docs-assistant)
+## The problem
 
-![RAG Docs Assistant demo UI](docs/img/ui.png)
+Keyword search misses paraphrases; pure vector search misses exact terms (prices, limits, SLAs); LLM-only answers hallucinate. This project combines both retrieval signals, reranks, and forces the generator to cite sources — or abstain.
 
-*Cited answer with the `[1]` source marker plus ranked passages — `./demo.sh`, then open `http://127.0.0.1:8000/ui`. The instant demo above replays the same UI with recorded live responses (`?demo=1` sample mode).*
+## 60-second run
 
-## Problem
-
-Support teams and employees waste hours digging through handbooks, FAQs, and policy
-docs. Keyword search misses paraphrases; pure vector search misses exact terms
-(prices, limits, SLAs); LLM-only answers hallucinate. This project combines both
-retrieval signals, reranks, and forces the generator to cite sources — or abstain
-when the docs don't contain the answer.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph Ingest["Ingestion (offline)"]
-        MD[Markdown docs] --> CHUNK[Structure-aware chunker<br/>512 tokens + overlap]
-        CHUNK --> EMB[Embeddings<br/>local / MiniLM]
-        EMB --> PG[(Postgres<br/>pgvector + FTS)]
-    end
-    subgraph Serve["Query path (online)"]
-        Q[Question] --> VEC[Vector search<br/>cosine top-20]
-        Q --> FTS[Full-text search<br/>BM25 / ts_rank top-20]
-        VEC --> RRF[Reciprocal Rank Fusion]
-        FTS --> RRF
-        RRF --> RERANK[Rerank<br/>Cohere/OpenAI → local]
-        RERANK --> GEN{Abstain?}
-        GEN -->|low score| ABS[I don't know]
-        GEN -->|grounded| LLM[LLM + citations]
-    end
-    PG -.-> VEC
-    PG -.-> FTS
-    subgraph Eval["Evaluation (CI)"]
-        GOLD[Golden QA × 32] --> METRICS[Faithfulness<br/>Relevancy<br/>Ctx precision/recall]
-    end
+```bash
+git clone https://github.com/tiagoccepp/rag-docs-assistant && cd rag-docs-assistant
+pip install -r requirements.txt
+./demo.sh   # offline mode, sample docs auto-loaded — then open /ui
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for design decisions and trade-offs.
+```bash
+curl -X POST localhost:8000/query -H 'Content-Type: application/json' \
+  -d '{"question":"What does the Team plan cost?","top_k":5}'
+# → {"answer": "... USD 12 per user per month ... [2]", "citations": [2], "abstained": false}
+```
 
 ## Stack
 
 | Layer | Choice |
 |---|---|
 | API | FastAPI + SSE streaming (`sse-starlette`) |
-| Vector + FTS | Postgres 16 + pgvector (HNSW) + `tsvector` |
-| Embeddings | `sentence-transformers/all-MiniLM-L6-v2` locally; hash-embedding fallback for offline/tests |
-| Rerank | Cohere Rerank / OpenAI pointwise, fallback to local scorer |
-| Generation | OpenAI chat completions, fallback to deterministic mock |
-| Evals | RAGAS-style offline metrics over a 32-pair golden set |
-| Tests | pytest (offline, mocked) |
+| Vector + FTS | Postgres 16 + pgvector (HNSW) + `tsvector` (in-memory fallback offline) |
+| Embeddings | `all-MiniLM-L6-v2` locally; hash-embedding fallback for tests |
+| Rerank | Cohere / OpenAI pointwise, local scorer fallback |
+| Generation | OpenAI chat completions, deterministic mock fallback |
 | Deploy | Docker Compose (api + postgres) |
 
-No API keys are required for the core flow: tests, evals, and the demo run
-fully offline.
+## How it works
 
-## Quickstart
+Structure-aware Markdown chunking (512 tokens + overlap) → hybrid vector + BM25 retrieval fused with RRF → rerank → cited generation with score-based abstention. No API keys needed for tests, evals, or demo.
+
+## Repo map
+
+```
+src/  config, ingest, embeddings, retrieval, rerank, generate, evals, api
+tests/ 51 offline tests (hash embeddings, in-memory retriever, mock LLM)
+eval/ golden_qa.json (32 pairs) + run_evals.py
+data/sample_docs/ 4 synthetic company docs
+```
+
+## Tests & evals
 
 ```bash
-git clone <this-repo> && cd rag-docs-assistant
-cp .env.example .env
-
-# Option A — Docker (production-like, with Postgres)
-docker compose up --build
-# API at http://localhost:8000  |  docs at /docs
-
-# Option B — local, fully offline (in-memory backend + mock LLM)
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn src.api:app --reload --port 8000
+pytest -q                              # 51 offline tests
+python eval/run_evals.py --min-mean 0.35   # faithfulness, relevancy, ctx precision/recall
 ```
-
-Ingest your own docs:
-
-```bash
-curl -X POST localhost:8000/ingest \
-  -H 'Content-Type: application/json' \
-  -d '{"source": "handbook.md", "markdown": "## Time Off\n\nEmployees get 20 vacation days..."}'
-```
-
-Ask a question:
-
-```bash
-curl -X POST localhost:8000/query \
-  -H 'Content-Type: application/json' \
-  -d '{"question": "How many vacation days do I get?", "top_k": 5}'
-```
-
-Streaming (SSE):
-
-```bash
-curl -N -X POST localhost:8000/query/stream \
-  -H 'Content-Type: application/json' \
-  -d '{"question": "What is the hotel cap?", "top_k": 5}'
-```
-
-## Demo
-
-Offline mode auto-loads `data/sample_docs/` (handbook, FAQ, expense policy,
-on-call guide) on startup, so the first query works immediately:
-
-```bash
-uvicorn src.api:app --port 8000 &
-curl -X POST localhost:8000/query \
-  -H 'Content-Type: application/json' \
-  -d '{"question": "What does the Team plan cost and what is its support SLA?"}'
-```
-
-```json
-{
-  "answer": "Based on the documentation:\n- **Team**: USD 12 per user per month, unlimited retention, SSO included. [2]\n- Team: email support, 8-hour response target on business days. [2]",
-  "citations": [2],
-  "abstained": false,
-  "model": "mock"
-}
-```
-
-## Evals
-
-```bash
-python eval/run_evals.py --min-mean 0.35
-```
-
-Runs the 32-pair golden set through retrieve → rerank → generate and reports
-faithfulness, answer relevancy, context precision, and context recall.
-Exits non-zero if the mean score drops below the gate — wire it into CI.
-
-## Tests
-
-```bash
-pytest -q
-```
-
-38 tests, all offline (hash embeddings, in-memory retriever, mock LLM).
-
-## Project layout
-
-```
-├── src/
-│   ├── config.py      # Pydantic Settings (env-driven)
-│   ├── ingest.py      # Structure-aware Markdown chunking
-│   ├── embeddings.py  # Local-hash + sentence-transformers providers
-│   ├── retrieval.py   # BM25 + vector + RRF (in-memory & Postgres)
-│   ├── rerank.py      # Cohere/OpenAI/local rerank chain
-│   ├── generate.py    # Cited generation + abstention, streaming
-│   ├── evals.py       # RAGAS-style offline metrics
-│   └── api.py         # FastAPI: /ingest /query /query/stream /health
-├── tests/             # pytest, offline
-├── eval/              # golden_qa.json + run_evals.py
-├── data/sample_docs/  # 4 synthetic company docs
-├── sql/init.sql       # pgvector schema
-└── docker-compose.yml
-```
-
-## Configuration
-
-All tunables live in `.env` (see `.env.example`): chunk size/overlap, top-k at
-each stage, RRF smoothing `k`, BM25 `k1`/`b`, rerank/LLM providers and keys,
-abstention threshold.
 
 ## License
 
-MIT.
+MIT — see `LICENSE`. *(Note: add an MIT `LICENSE` file to the repo; the original README claims MIT but no license file is currently present.)*
