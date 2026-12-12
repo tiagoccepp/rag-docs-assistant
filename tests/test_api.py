@@ -114,3 +114,30 @@ def test_cors_allows_browser_origin(client):
     r = client.get("/health", headers={"Origin": "https://tiagoccepp.github.io"})
     assert r.status_code == 200
     assert r.headers.get("access-control-allow-origin") == "*"
+
+
+# --- grounded quotes ---------------------------------------------------------
+
+def test_query_returns_verbatim_quotes_that_exist_in_passages(client):
+    body = client.post("/query", json={"question": "How many vacation days?", "top_k": 2}).json()
+    assert body["abstained"] is False and body["quotes"]
+    by_n = {i + 1: p["text"] for i, p in enumerate(body["passages"])}
+    for q in body["quotes"]:
+        assert by_n[q["n"]][q["start"]:q["end"]] == q["quote"]
+        assert q["source"] and q["statement"]
+
+
+def test_query_abstains_with_no_quotes_on_gibberish(client):
+    body = client.post("/query", json={"question": "Zqxw kvetch blorpt flarnib?"}).json()
+    assert body["abstained"] is True and body["quotes"] == []
+
+
+def test_answer_endpoint_returns_quotes(client):
+    passages = [{"text": "# Travel\n\nHotel cap is USD 180 per night for all employees.", "source": "mine.md", "section": "Travel", "score": 1.0}]
+    body = client.post("/answer", json={"question": "What is the hotel cap?", "passages": passages}).json()
+    assert body["quotes"][0]["quote"] == "Hotel cap is USD 180 per night for all employees."
+
+
+def test_stream_emits_quotes_and_real_abstained_flag(client):
+    text = client.post("/query/stream", json={"question": "Zqxw kvetch blorpt flarnib?"}).text
+    assert "event: quotes" in text and '"abstained": true' in text

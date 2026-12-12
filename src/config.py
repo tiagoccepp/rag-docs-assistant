@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     generation_temperature: float = 0.2
     abstain_threshold: float = 0.35
     min_context_docs: int = 1
+    # IDF-weighted share of the question's key terms the cited evidence must cover.
+    min_question_coverage: float = 0.5
 
     # API
     api_host: str = "0.0.0.0"

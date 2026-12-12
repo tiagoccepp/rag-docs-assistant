@@ -177,6 +177,18 @@ class InMemoryRetriever:
     def _rebuild_bm25(self) -> None:
         tokenized = [_tokenize(c.text) for c in self._chunks]
         self._bm25 = SimpleBM25(tokenized, k1=self.k1, b=self.b)
+        from src.grounding import stem  # local import: keeps module graph acyclic
+
+        self._stem_df: dict[str, int] = {}
+        for toks in tokenized:
+            for t in {stem(x) for x in toks}:
+                self._stem_df[t] = self._stem_df.get(t, 0) + 1
+
+    def term_weight(self, stemmed_term: str) -> float:
+        """Corpus IDF of a stemmed term; terms never seen get the max weight."""
+        n = max(1, len(self._chunks))
+        df = getattr(self, "_stem_df", {}).get(stemmed_term, 0)
+        return math.log(1 + (n - df + 0.5) / (df + 0.5))
 
     def vector_search(self, query: str, top_k: int = 20) -> list[tuple[StoredChunk, float]]:
         """Cosine-similarity search over stored embeddings."""

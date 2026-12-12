@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 from typing import AsyncIterator
 
@@ -28,7 +29,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from src.config import Settings, get_settings
 from src.embeddings import get_embedding_provider
-from src.generate import generate_answer, generate_answer_stream
+from src.generate import GeneratedAnswer, generate_answer
 from src.ingest import chunk_document, ingest_directory
 from src.ratelimit import RateLimitMiddleware
 from src.rerank import rerank
@@ -132,19 +133,32 @@ class PassageOut(BaseModel):
     score: float
 
 
+class QuoteOut(BaseModel):
+    n: int
+    statement: str
+    quote: str
+    start: int
+    end: int
+    source: str = ""
+    section: str = ""
+
+
 class QueryResponse(BaseModel):
     answer: str
     citations: list[int]
     abstained: bool
     model: str
     passages: list[PassageOut]
+    quotes: list[QuoteOut] = []
+    abstain_reason: str = ""
+    unverified_claims_dropped: int = 0
 
 
 # ---------------------------------------------------------------------------
 # Pipeline
 # ---------------------------------------------------------------------------
 
-def run_pipeline(question: str, top_k: int, settings: Settings | None = None) -> tuple[str, list[int], bool, str, list[RetrievalResult]]:
+def run_pipeline(question: str, top_k: int, settings: Settings | None = None) -> tuple[GeneratedAnswer, list[RetrievalResult]]:
     """Full RAG pipeline: retrieve -> rerank -> generate. Returns answer parts."""
     s = settings or get_settings()
     retriever = get_retriever()
@@ -155,8 +169,8 @@ def run_pipeline(question: str, top_k: int, settings: Settings | None = None) ->
         top_k_final=s.top_k_rerank,
     )
     reranked = rerank(question, results, top_k=top_k, settings=s)
-    gen = generate_answer(question, reranked, settings=s)
-    return gen.answer, gen.citations, gen.abstained, gen.model, reranked
+    gen = generate_answer(question, reranked, settings=s, term_weight=getattr(retriever, "term_weight", None))
+    return gen, reranked
 
 
 def _to_passages(results: list[RetrievalResult]) -> list[PassageOut]:
@@ -214,10 +228,13 @@ def ingest(req: IngestRequest) -> IngestResponse:
 
 @app.post("/query", response_model=QueryResponse)
 def query(req: QueryRequest) -> QueryResponse:
-    answer, citations, abstained, model, passages = run_pipeline(req.question, req.top_k)
+    g, passages = run_pipeline(req.question, req.top_k)
     return QueryResponse(
-        answer=answer, citations=citations, abstained=abstained,
-        model=model, passages=_to_passages(passages),
+        answer=g.answer, citations=g.citations, abstained=g.abstained,
+        model=g.model, passages=_to_passages(passages),
+        quotes=[QuoteOut(**q) for q in g.quotes],
+        abstain_reason=g.abstain_reason,
+        unverified_claims_dropped=len(g.rejected),
     )
 
 
@@ -238,6 +255,9 @@ class AnswerResponse(BaseModel):
     citations: list[int]
     abstained: bool
     model: str
+    quotes: list[QuoteOut] = []
+    abstain_reason: str = ""
+    unverified_claims_dropped: int = 0
 
 
 @app.post("/answer", response_model=AnswerResponse)
@@ -259,6 +279,9 @@ def answer(req: AnswerRequest) -> AnswerResponse:
     return AnswerResponse(
         answer=g.answer, citations=g.citations,
         abstained=g.abstained, model=g.model,
+        quotes=[QuoteOut(**q) for q in g.quotes],
+        abstain_reason=g.abstain_reason,
+        unverified_claims_dropped=len(g.rejected),
     )
 
 
@@ -279,13 +302,15 @@ async def query_stream(req: QueryRequest) -> EventSourceResponse:
             "data": json.dumps([p.model_dump() for p in _to_passages(reranked)]),
         }
         loop = asyncio.get_running_loop()
-
-        def _collect() -> list[str]:
-            return list(generate_answer_stream(req.question, reranked, settings=s))
-
-        tokens = await loop.run_in_executor(None, _collect)
-        for tok in tokens:
-            yield {"event": "token", "data": json.dumps({"text": tok})}
-        yield {"event": "done", "data": json.dumps({"abstained": False})}
-
+        g = await loop.run_in_executor(None, lambda: generate_answer(req.question, reranked, settings=s, term_weight=getattr(retriever, "term_weight", None)))
+        for part in re.findall(r"\S+\s*", g.answer):
+            yield {"event": "token", "data": json.dumps({"text": part})}
+        yield {"event": "quotes", "data": json.dumps(g.quotes)}
+        yield {
+            "event": "done",
+            "data": json.dumps({
+                "abstained": g.abstained, "citations": g.citations,
+                "abstain_reason": g.abstain_reason, "model": g.model,
+            }),
+        }
     return EventSourceResponse(event_gen())

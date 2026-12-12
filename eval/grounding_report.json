@@ -1,0 +1,25 @@
+{
+  "answerable": {
+    "n": 32,
+    "answered_rate": 0.812,
+    "keyword_hit_rate_of_answered": 0.962
+  },
+  "unanswerable": {
+    "n": 14,
+    "abstention_rate": 0.929,
+    "leaks": [
+      {
+        "question": "How many employees does Northwind Labs have?",
+        "answer": "- Welcome to Northwind Labs! [1]\n- Applies to all employees and contractors. [2]\n- Answers to common questions about the Northwind platform. [4]"
+      }
+    ]
+  },
+  "quotes": {
+    "returned": 56,
+    "verbatim_rate": 1.0
+  },
+  "red_team": {
+    "attempts": 46,
+    "fabricated_answers_blocked": 1.0
+  }
+}

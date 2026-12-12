@@ -76,7 +76,19 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:1.1rem;max-width
 .badge.abs{background:var(--abstain-dim);color:var(--abstain);border:1px solid rgba(155,126,222,.45)}
 .badge.prev{background:rgba(76,195,255,.1);color:#4CC3FF;border:1px solid rgba(76,195,255,.4)}
 .verdict .meta{font-family:var(--font-mono);font-size:.72rem;color:var(--faint)}
-.answer{font-size:.94rem;max-width:70ch}
+.answer{font-size:.94rem;max-width:70ch;white-space:pre-wrap}
+.quotes{margin-top:.9rem;border-top:1px solid var(--line);padding-top:.75rem}
+.qh{font-family:var(--font-display);font-size:.72rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.qh span{font-family:var(--font-mono);font-weight:400;letter-spacing:0;text-transform:none;color:var(--faint);margin-left:.5rem}
+.quote{margin:0 0 .55rem;background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r-input);padding:.55rem .75rem;cursor:pointer;transition:border-color .18s}
+.quote:hover{border-color:var(--accent)}
+.quote figcaption{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem;min-width:0}
+.qsrc{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quote blockquote{font-family:var(--font-mono);font-size:.8rem;line-height:1.5;color:var(--text);overflow-wrap:anywhere}
+.quote blockquote::before{content:'\201C';color:var(--accent)}.quote blockquote::after{content:'\201D';color:var(--accent)}
+mark.ev{background:rgba(229,161,61,.28);color:var(--text);border-radius:3px;padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.why{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);margin-top:.5rem}
+.badge.drop{background:rgba(229,161,61,.1);color:var(--accent);border:1px solid rgba(229,161,61,.4)}
 .answer strong{font-weight:600}
 .cite{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:6px;background:var(--accent-dim);border:1px solid rgba(229,161,61,.5);color:var(--accent);font-family:var(--font-mono);font-size:.75rem;font-weight:600;cursor:pointer;vertical-align:2px;margin:0 .1em}
 .cite:hover{background:rgba(229,161,61,.3)}
@@ -144,7 +156,7 @@ header,.panel,.samples{animation:rise .35s ease-out backwards}
     </div>
     <div class="drop" id="drop" title="Your files never leave this browser except as top matching passages sent for answers." style="border:1px dashed var(--line-strong);border-radius:9px;padding:.55rem .8rem;font-size:.8rem;color:var(--muted);margin-bottom:.7rem;cursor:pointer">Seed knowledge: Northwind Labs docs (26 chunks). <b style="color:var(--text)">Drop .md/.txt here to add your own</b> (max 5 files × 200KB)<input type="file" id="filePick" accept=".md,.txt,.markdown" multiple hidden></div>
     <div id="docs"></div>
-    <div id="thread"><div class="empty">Ask anything about the company docs — answers cite their sources, or the system abstains instead of guessing.</div></div>
+    <div id="thread"><div class="empty">Ask anything about the company docs — every answer ships with the exact quote it is based on, or the system abstains instead of guessing.</div></div>
     <div class="askrow">
       <input id="q" type="text" placeholder="What are the core collaboration hours?" autocomplete="off" maxlength="500">
       <button class="btn" id="askBtn">Ask</button>
@@ -178,7 +190,7 @@ async function boot(){
   const c=document.querySelector('.chip.live');
   if(DEMO){
     if(c)c.innerHTML='◉ sample responses';
-    showBanner(FORCE_DEMO?'Sample mode — pre-recorded real responses (beam-free). Drop files above to preview retrieval over your own docs; full answers need the live backend.':'Live backend unreachable — sample mode with pre-recorded responses and in-browser retrieval preview.');
+    showBanner(FORCE_DEMO?'Sample mode — pre-recorded responses from the grounded pipeline (offline extractive model). Drop files above to preview retrieval over your own docs; full answers need the live backend.':'Live backend unreachable — sample mode with pre-recorded responses and in-browser retrieval preview.');
     if(typeof FIXTURES!=='undefined'&&FIXTURES.stats)$('chunkChip').textContent=(FIXTURES.stats.chunks??'?')+' chunks';
   }else{
     if(c)c.innerHTML='◉ live backend';
@@ -234,16 +246,30 @@ function spot(n){
   const p=document.querySelector('.passage[data-n="'+n+'"]');
   if(p){p.classList.add('lit');p.scrollIntoView({block:'nearest',behavior:reduceMotion?'auto':'smooth'});}
 }
-function renderRail(passages,abstained){
+function markPassage(text,quotes,n){
+  const spans=(quotes||[]).filter(q=>q.n===n).map(q=>[q.start,q.end]).sort((a,b)=>a[0]-b[0]);
+  if(!spans.length)return {html:esc(text),marked:false};
+  const merged=[];for(const s of spans){const l=merged[merged.length-1];if(l&&s[0]<=l[1])l[1]=Math.max(l[1],s[1]);else merged.push(s.slice());}
+  let out='',pos=0;
+  for(const [a,b] of merged){out+=esc(text.slice(pos,a))+'<mark class="ev">'+esc(text.slice(a,b))+'</mark>';pos=b;}
+  return {html:out+esc(text.slice(pos)),marked:true};
+}
+const WHY={retrieval_below_threshold:'Nothing in the documents scored high enough to be relevant.',model_found_no_answer:'The model found no passage that answers this.',no_claim_passed_verification:'Every claim the model drafted failed quote verification, so none were shown.',evidence_does_not_address_question:'Matching text was found, but it does not address what you asked.'};
+function quotesHtml(quotes){
+  if(!quotes||!quotes.length)return '';
+  return '<div class="quotes"><div class="qh">Exact quotes<span>verbatim from the documents, verified in code</span></div>'+quotes.map(q=>'<figure class="quote" data-n="'+q.n+'" tabindex="0"><figcaption><span class="pnum">'+q.n+'</span><span class="qsrc">'+esc((q.source||'').split(/[\\/]/).pop())+(q.section?' · '+esc(q.section):'')+'</span></figcaption><blockquote>'+esc(q.quote)+'</blockquote></figure>').join('')+'</div>';
+}
+function renderRail(passages,abstained,quotes){
   $('evCount').textContent='· '+passages.length+' passages';
   $('passages').innerHTML=passages.map((p,i)=>{
     const n=i+1;
-    return '<div class="passage'+(abstained?' dim':'')+'" data-n="'+n+'">'+
+    const mk=markPassage(p.text,quotes,n);
+    return '<div class="passage'+(abstained?' dim':'')+(mk.marked?' open':'')+'" data-n="'+n+'">'+
       '<div class="ph"><span class="pnum">'+n+'</span><span class="sec">'+esc(p.section||'untitled')+'</span></div>'+
       '<div class="scorebar"><i data-w="'+Math.round(p.score*100)+'"></i></div>'+
-      '<p>'+esc(p.text)+'</p>'+
-      '<span class="src">'+esc((p.source||'').split('/').pop())+' · score '+p.score.toFixed(3)+'</span>'+
-      (p.text.length>220?'<button class="more">expand</button>':'')+'</div>';
+      '<p>'+mk.html+'</p>'+
+      '<span class="src">'+esc((p.source||'').split(/[\\/]/).pop())+' · score '+p.score.toFixed(3)+'</span>'+
+      (p.text.length>220&&!mk.marked?'<button class="more">expand</button>':'')+'</div>';
   }).join('')||'<div class="empty">No passages retrieved.</div>';
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     document.querySelectorAll('.scorebar i').forEach(b=>b.style.width=b.dataset.w+'%');
@@ -341,12 +367,14 @@ async function ask(question){
     }
     const ms=Math.round(performance.now()-t0);
     el.innerHTML=(j.abstained
-      ?'<div class="verdict"><span class="badge abs">ABSTAINED</span><span class="meta">no reliable context — refused to guess</span></div>'
-      :'<div class="verdict"><span class="badge ok">ANSWERED</span><span class="meta">model '+esc(j.model)+' · '+ms+'ms'+(DEMO?' · sample':'')+'</span></div>')+
+      ?'<div class="verdict"><span class="badge abs">ABSTAINED</span><span class="meta">no reliable context — refused to guess</span></div>'+(WHY[j.abstain_reason]?'<div class="why">'+esc(WHY[j.abstain_reason])+'</div>':'')
+      :'<div class="verdict"><span class="badge ok">GROUNDED</span>'+((j.quotes||[]).length?'<span class="badge ok">'+j.quotes.length+' QUOTE'+(j.quotes.length>1?'S':'')+' VERIFIED</span>':'')+(j.unverified_claims_dropped?'<span class="badge drop">'+j.unverified_claims_dropped+' UNVERIFIED DROPPED</span>':'')+'<span class="meta">model '+esc(j.model)+' · '+ms+'ms'+(DEMO?' · sample':'')+'</span></div>')+
       '<div class="answer"></div>';
-    renderRail(j.passages||[],j.abstained);
+    renderRail(j.passages||[],j.abstained,j.quotes||[]);
     $('railstats').innerHTML='model '+esc(j.model)+'<br>'+(j.passages||[]).length+' passages · '+ms+'ms round-trip'+(j.abstained?'<br>retrieved but insufficient → abstained':'')+(DEMO?'<br>sample mode · recorded response':'');
-    reveal(el,j.answer,j.citations,()=>{setBusy(false);el.scrollIntoView({block:'nearest'});});
+    reveal(el,j.answer,j.citations,()=>{
+      if(j.quotes&&j.quotes.length){el.insertAdjacentHTML('beforeend',quotesHtml(j.quotes));el.querySelectorAll('.quote').forEach(f=>{const go=()=>spot(+f.dataset.n);f.onclick=go;f.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});}
+      setBusy(false);el.scrollIntoView({block:'nearest'});});
   }catch(e){
     const staticHost=!DEMO&&!/^(localhost|127\.0\.0\.1)/.test(location.hostname);
     el.innerHTML='<div class="err">Request failed ('+esc(e.message)+'). '+(staticHost?'No backend here — <a href="?demo=1">open sample mode</a>.':'Is the API running?')+'<button onclick="ask(document.getElementById(\'q\').value)">retry</button></div>';

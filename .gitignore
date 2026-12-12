@@ -42,3 +42,5 @@ coverage.xml
 # Logs
 *.log
 eval/report.json
+
+.pytest_tmp/
