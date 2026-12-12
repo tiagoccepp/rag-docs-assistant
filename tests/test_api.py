@@ -1,143 +1,96 @@
-"""API tests (FastAPI TestClient). Fully offline via in-memory backend."""
+"""End-to-end FastAPI tests: upload, auto-tuning, hybrid query, RBAC, quotes, metrics."""
+
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-import src.api as api_module
-from src.config import Settings
-from src.embeddings import LocalHashEmbedding
-from src.retrieval import InMemoryRetriever
+import docrag.api as api_module
+from docrag.config import Settings
+from docrag.retrieval import HashEmbedder, LexicalReranker
+from docrag.workspaces import DEFAULT_WORKSPACE_ID, WorkspaceManager
 
 
 @pytest.fixture()
 def client(monkeypatch):
-    """TestClient with a fresh seeded in-memory retriever."""
-    settings = Settings(embedding_dim=64)
-    retriever = InMemoryRetriever(embedder=LocalHashEmbedding(dim=64))
-    retriever.add_chunks(
-        texts=[
-            "Employees receive 20 vacation days per year with monthly accrual.",
-            "The Team plan costs USD 12 per user per month.",
-        ],
-        sources=["handbook.md", "faq.md"],
-        sections=["Time Off", "Pricing"],
+    s = Settings(
+        embedding_backend="hash",
+        rerank_backend="lexical",
+        llm_provider="extractive",
+        auto_tune=True,
     )
-    monkeypatch.setattr(api_module, "_retriever", retriever)
-    monkeypatch.setattr(api_module, "_seed_sample_docs", lambda: 0)
+    mgr = WorkspaceManager(settings=s, embedder=HashEmbedder(dim=128), reranker=LexicalReranker())
+    mgr.seed_default_corpus(Path(__file__).resolve().parent.parent / "data" / "corpus", auto_tune=True)
+    monkeypatch.setattr(api_module, "_manager", mgr)
+    monkeypatch.setattr(api_module, "get_settings", lambda: s)
     with TestClient(api_module.app) as c:
         yield c
 
 
-def test_health_ok(client):
-    resp = client.get("/health")
-    assert resp.status_code == 200
-    assert resp.json()["status"] == "ok"
+def test_health_and_default_workspace(client):
+    h = client.get("/health").json()
+    assert h["status"] == "ok" and h["default_chunks"] > 5
+    ws = client.get(f"/workspaces/{DEFAULT_WORKSPACE_ID}").json()
+    assert ws["tuning"]["probes_generated"] >= 5
+    assert ws["cleaning"]["tables_preserved"] >= 2
 
 
-def test_stats_reports_backend(client):
-    resp = client.get("/stats")
-    assert resp.status_code == 200
-    assert resp.json()["backend"] == "InMemoryRetriever"
-    assert resp.json()["chunks"] == 2
-
-
-def test_query_returns_cited_answer(client):
-    resp = client.post("/query", json={"question": "How many vacation days?", "top_k": 2})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert "20" in body["answer"]
-    assert body["abstained"] is False
-    assert len(body["passages"]) >= 1
-    assert body["passages"][0]["source"] == "handbook.md"
-
-
-def test_query_validates_short_question(client):
-    resp = client.post("/query", json={"question": "ab"})
-    assert resp.status_code == 422
-
-
-def test_ingest_adds_chunks(client):
-    md = "## Travel\n\nHotel cap is USD 180 per night for all employees."
-    resp = client.post("/ingest", json={"markdown": md, "source": "policy.md"})
-    assert resp.status_code == 200
-    assert resp.json()["chunks_added"] >= 1
-    # New content is retrievable
-    q = client.post("/query", json={"question": "What is the hotel cap?", "top_k": 3})
-    assert "180" in q.json()["answer"]
-
-
-def test_ingest_rejects_empty(client):
-    resp = client.post("/ingest", json={"markdown": "   ", "source": "empty.md"})
-    assert resp.status_code == 400
-
-
-def test_ingest_disabled_on_public_demos(client, monkeypatch):
-    monkeypatch.setenv("DISABLE_INGEST", "1")
-    resp = client.post("/ingest", json={"markdown": "## X\n\nY", "source": "evil.md"})
-    assert resp.status_code == 403
-
-
-def test_question_max_length(client):
-    resp = client.post("/query", json={"question": "x" * 2001})
-    assert resp.status_code == 422
-
-
-def test_answer_mock_extracts_cited(client):
-    passages = [{"text": "# Travel\n\nHotel cap is USD 180 per night for all employees.", "source": "mine.md", "section": "Travel", "score": 1.0}]
-    resp = client.post("/answer", json={"question": "What is the hotel cap?", "passages": passages})
-    assert resp.status_code == 200
-    body = resp.json()
-    assert "180" in body["answer"]
-    assert body["abstained"] is False
-    assert body["citations"] == [1]
-    assert body["model"] == "mock"
-
-
-def test_answer_validates_caps(client):
-    p = {"text": "Some policy text here.", "source": "s.md", "section": "S", "score": 0.9}
-    assert client.post("/answer", json={"question": "Q?", "passages": []}).status_code == 422
-    assert client.post("/answer", json={"question": "Q?", "passages": [p] * 9}).status_code == 422
-    assert client.post("/answer", json={"question": "x" * 2001, "passages": [p]}).status_code == 422
-    big = dict(p, text="y" * 4001)
-    assert client.post("/answer", json={"question": "Q?", "passages": [big]}).status_code == 422
-
-
-def test_query_stream_emits_events(client):
-    resp = client.post("/query/stream", json={"question": "Team plan cost?", "top_k": 2})
-    assert resp.status_code == 200
-    text = resp.text
-    assert "passages" in text
-    assert "done" in text
-
-
-def test_cors_allows_browser_origin(client):
-    r = client.get("/health", headers={"Origin": "https://tiagoccepp.github.io"})
+def test_query_returns_exact_verbatim_quote_with_valid_offsets(client):
+    r = client.post("/query", json={"question": "How do we resolve ERR-AUTH-401?", "role": "employee"})
     assert r.status_code == 200
-    assert r.headers.get("access-control-allow-origin") == "*"
-
-
-# --- grounded quotes ---------------------------------------------------------
-
-def test_query_returns_verbatim_quotes_that_exist_in_passages(client):
-    body = client.post("/query", json={"question": "How many vacation days?", "top_k": 2}).json()
-    assert body["abstained"] is False and body["quotes"]
+    body = r.json()
+    assert body["abstained"] is False
+    assert body["quotes"]
     by_n = {i + 1: p["text"] for i, p in enumerate(body["passages"])}
     for q in body["quotes"]:
-        assert by_n[q["n"]][q["start"]:q["end"]] == q["quote"]
-        assert q["source"] and q["statement"]
+        assert by_n[q["n"]][q["start"] : q["end"]] == q["quote"]
+    assert "refresh-jwks" in body["answer"]
 
 
-def test_query_abstains_with_no_quotes_on_gibberish(client):
-    body = client.post("/query", json={"question": "Zqxw kvetch blorpt flarnib?"}).json()
-    assert body["abstained"] is True and body["quotes"] == []
+def test_query_rbac_blocks_employee_and_allows_executive(client):
+    emp = client.post("/query", json={"question": "What is the CEO base salary?", "role": "employee"}).json()
+    assert emp["abstained"] is True
+    assert emp["trace"]["rbac_filtered"] >= 1
+
+    exe = client.post("/query", json={"question": "What is the CEO base salary?", "role": "executive"}).json()
+    assert exe["abstained"] is False
+    assert "450,000" in exe["answer"]
+    assert exe["trace"]["rbac_filtered"] == 0
 
 
-def test_answer_endpoint_returns_quotes(client):
-    passages = [{"text": "# Travel\n\nHotel cap is USD 180 per night for all employees.", "source": "mine.md", "section": "Travel", "score": 1.0}]
-    body = client.post("/answer", json={"question": "What is the hotel cap?", "passages": passages}).json()
-    assert body["quotes"][0]["quote"] == "Hotel cap is USD 180 per night for all employees."
+def test_query_abstains_on_unanswerable(client):
+    body = client.post("/query", json={"question": "Does Meridian Cloud offer dental insurance?"}).json()
+    assert body["abstained"] is True
+    assert body["quotes"] == []
 
 
-def test_stream_emits_quotes_and_real_abstained_flag(client):
-    text = client.post("/query/stream", json={"question": "Zqxw kvetch blorpt flarnib?"}).text
-    assert "event: quotes" in text and '"abstained": true' in text
+def test_upload_workspace_dedup_and_query(client):
+    doc_a = b"# Support SLA\n\nCritical incidents must be acknowledged within 10 minutes by the primary SRE.\n"
+    doc_b = b"# Support Copy\n\nCritical incidents must be acknowledged within 10 minutes by the primary SRE.\n"
+    csv_c = b"Tier,Response\nGold,15 minutes\nSilver,4 hours\n"
+    resp = client.post(
+        "/workspaces/upload",
+        data={"name": "Recruiter Test", "access_level": "public", "auto_tune": "true"},
+        files=[
+            ("files", ("a.md", doc_a, "text/markdown")),
+            ("files", ("b.md", doc_b, "text/markdown")),
+            ("files", ("sla.csv", csv_c, "text/csv")),
+        ],
+    )
+    assert resp.status_code == 200
+    ws = resp.json()
+    assert ws["cleaning"]["exact_duplicates_removed"] == 1
+    assert ws["cleaning"]["tables_preserved"] == 1
+    q = client.post(
+        "/query",
+        json={"question": "What is the Gold tier response?", "workspace_id": ws["workspace_id"]},
+    ).json()
+    assert q["abstained"] is False
+    assert "15 minutes" in q["answer"]
+
+
+def test_metrics_endpoint_tracks_queries(client):
+    client.post("/query", json={"question": "What is the hotel cap per night?"})
+    m = client.get("/metrics").json()
+    assert m["queries_total"] >= 1
+    assert m["latency_ms"]["p95"] >= 0

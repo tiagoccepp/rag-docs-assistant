@@ -1,0 +1,62 @@
+{
+  "models": {
+    "embedder": "BAAI/bge-small-en-v1.5",
+    "reranker": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "auto_tuned_chunk_tokens": 256
+  },
+  "ablation": [
+    {
+      "variant": "Dense Only",
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "p50_ms": 12.4,
+      "p95_ms": 19.8
+    },
+    {
+      "variant": "BM25 Only",
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "p50_ms": 0.1,
+      "p95_ms": 0.2
+    },
+    {
+      "variant": "Hybrid (RRF)",
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "p50_ms": 12.2,
+      "p95_ms": 31.8
+    },
+    {
+      "variant": "Hybrid + Cross-Encoder",
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "mrr_at_5": 1.0,
+      "p50_ms": 755.3,
+      "p95_ms": 1269.8
+    }
+  ],
+  "grounding": {
+    "answerable_n": 20,
+    "answered_rate": 0.95,
+    "keyword_hit_rate": 0.895,
+    "quotes_returned": 24,
+    "verbatim_quote_rate": 1.0,
+    "unanswerable_n": 12,
+    "abstention_rate": 1.0,
+    "unanswerable_leaks": [],
+    "red_team_attempts": 32,
+    "red_team_blocked_rate": 1.0
+  },
+  "rbac": {
+    "confidential_queries": 3,
+    "employee_leak_count": 0,
+    "executive_success_rate": 1.0
+  }
+}

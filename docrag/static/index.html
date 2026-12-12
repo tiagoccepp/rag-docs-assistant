@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F8FAFC">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V9l8-3z' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
+<title>VeriRAG — Production Hybrid-Search RAG with Verbatim Quote Verification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#F8FAFC;
+  --surface:#FFFFFF;
+  --subtle:#F1F5F9;
+  --border:#E2E8F0;
+  --border-strong:#CBD5E1;
+  --ink:#0F172A;
+  --ink-2:#475569;
+  --ink-3:#64748B;
+  --ok:#047857;
+  --ok-bg:#ECFDF5;
+  --ok-border:#A7F3D0;
+  --danger:#B91C1C;
+  --danger-bg:#FEF2F2;
+  --danger-border:#FECACA;
+  --mark-bg:#FEF3C7;
+  --mark-border:#D97706;
+  --font-display:'Space Grotesk',system-ui,-apple-system,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace;
+  --r-lg:12px;
+  --r-md:8px;
+  --r-sm:6px;
+  --ease:cubic-bezier(0.16, 1, 0.3, 1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--canvas);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:15px;
+  line-height:1.55;
+  min-height:100vh;
+}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:30;
+  background:rgba(255,255,255,0.94);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+}
+.header-inner{
+  max-width:1320px;margin:0 auto;padding:12px 20px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand-mark{
+  width:32px;height:32px;border-radius:8px;
+  background:var(--ink);color:#FFFFFF;
+  display:grid;place-items:center;flex:none;
+}
+.brand h1{
+  font-family:var(--font-display);font-size:17px;font-weight:700;
+  letter-spacing:-0.025em;line-height:1.1;
+}
+.brand span{
+  display:block;font-family:var(--font-mono);font-size:11px;
+  color:var(--ink-3);font-weight:400;margin-top:2px;
+}
+.header-controls{
+  margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  height:36px;padding:0 12px;border-radius:var(--r-sm);
+  border:1px solid var(--border);background:var(--surface);
+  font-family:var(--font-mono);font-size:12px;color:var(--ink-2);
+}
+.pill.live{color:var(--ok);border-color:var(--ok-border);background:var(--ok-bg)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.role-select{
+  height:36px;padding:0 10px;border-radius:var(--r-sm);
+  border:1px solid var(--border-strong);background:var(--surface);
+  font-family:var(--font-mono);font-size:12px;color:var(--ink);
+  cursor:pointer;
+}
+.btn-secondary{
+  display:inline-flex;align-items:center;gap:6px;
+  height:36px;padding:0 12px;border-radius:var(--r-sm);
+  border:1px solid var(--border-strong);background:var(--surface);
+  font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;
+  transition:background 160ms var(--ease),border-color 160ms var(--ease);
+}
+.btn-secondary:hover{background:var(--subtle);border-color:var(--ink-3)}
+.btn-primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:44px;padding:0 18px;border-radius:var(--r-sm);
+  border:1px solid var(--ink);background:var(--ink);color:#FFFFFF;
+  font-size:14px;font-weight:600;cursor:pointer;
+  transition:background 160ms var(--ease);
+}
+.btn-primary:hover{background:#1E293B}
+.btn-primary:disabled{opacity:0.5;cursor:wait}
+
+/* ---------- workspace bar ---------- */
+.ws-bar{
+  max-width:1320px;margin:16px auto 0;padding:0 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.ws-info{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-family:var(--font-mono);font-size:12px;color:var(--ink-2);
+}
+.ws-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 8px;border-radius:var(--r-sm);
+  background:var(--surface);border:1px solid var(--border);
+}
+.ws-tag strong{color:var(--ink);font-weight:600}
+.api-link{
+  font-family:var(--font-mono);font-size:12px;color:var(--ink-2);
+  text-decoration:none;border-bottom:1px solid var(--border-strong);
+}
+.api-link:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ---------- main layout ---------- */
+main{
+  max-width:1320px;margin:12px auto 0;padding:0 20px 48px;
+  display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;
+  align-items:start;
+}
+.panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:20px;
+}
+.panel-head{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;margin-bottom:16px;
+}
+.panel-title{
+  font-family:var(--font-display);font-size:14px;font-weight:700;
+  letter-spacing:-0.01em;text-transform:uppercase;color:var(--ink-2);
+  display:flex;align-items:center;gap:8px;
+}
+.panel-sub{font-family:var(--font-mono);font-size:12px;color:var(--ink-3)}
+
+/* ---------- quick scenarios ---------- */
+.scenarios{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  margin-bottom:16px;
+}
+.scenario{
+  text-align:left;padding:12px;min-height:44px;
+  background:var(--canvas);border:1px solid var(--border);
+  border-radius:var(--r-md);cursor:pointer;
+  transition:border-color 160ms var(--ease),background 160ms var(--ease);
+}
+.scenario:hover{border-color:var(--ink-3);background:var(--surface)}
+.scenario:disabled{opacity:0.55;cursor:wait}
+.scenario-top{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-bottom:4px;
+}
+.scenario-label{
+  font-family:var(--font-display);font-size:13px;font-weight:700;
+  letter-spacing:-0.01em;color:var(--ink);
+}
+.scenario-tag{
+  font-family:var(--font-mono);font-size:10px;font-weight:500;
+  padding:2px 6px;border-radius:4px;background:var(--subtle);color:var(--ink-2);
+  border:1px solid var(--border);
+}
+.scenario-tag.rbac{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-border)}
+.scenario-q{font-size:13px;color:var(--ink-2);line-height:1.35}
+
+/* ---------- query form ---------- */
+.mode-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  flex-wrap:wrap;margin-bottom:10px;
+}
+.seg{
+  display:inline-flex;background:var(--subtle);
+  border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;
+}
+.seg button{
+  height:32px;padding:0 10px;border:none;background:transparent;
+  border-radius:4px;font-family:var(--font-mono);font-size:12px;
+  color:var(--ink-2);cursor:pointer;transition:background 150ms var(--ease),color 150ms var(--ease);
+}
+.seg button.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,0.06)}
+.ask-row{display:flex;gap:8px;margin-bottom:16px}
+.ask-row input{
+  flex:1;min-width:0;height:44px;padding:0 14px;
+  background:var(--surface);border:1px solid var(--border-strong);
+  border-radius:var(--r-sm);font-size:15px;color:var(--ink);
+}
+.ask-row input:focus{border-color:var(--ink);outline:none}
+.ask-row input::placeholder{color:var(--ink-3)}
+
+/* ---------- thread & answers ---------- */
+#thread{display:flex;flex-direction:column;gap:14px;min-height:140px}
+.empty{
+  padding:28px 16px;text-align:center;
+  border:1px dashed var(--border-strong);border-radius:var(--r-md);
+  color:var(--ink-3);font-size:14px;
+}
+.q-bubble{
+  align-self:flex-end;max-width:88%;
+  padding:10px 14px;border-radius:10px 10px 2px 10px;
+  background:var(--ink);color:#FFFFFF;font-size:14px;font-weight:500;
+}
+.a-card{
+  background:var(--canvas);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:16px;
+}
+.status-row{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-family:var(--font-mono);font-size:11px;font-weight:600;
+  padding:3px 8px;border-radius:4px;letter-spacing:0.02em;
+}
+.badge.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-border)}
+.badge.abs{color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-border)}
+.badge.neutral{color:var(--ink-2);background:var(--surface);border:1px solid var(--border)}
+.answer-body{
+  font-size:15px;line-height:1.6;color:var(--ink);
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.cite-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:22px;height:20px;padding:0 5px;margin:0 2px;
+  border-radius:4px;border:1px solid var(--border-strong);
+  background:var(--surface);color:var(--ink);
+  font-family:var(--font-mono);font-size:11px;font-weight:600;
+  cursor:pointer;vertical-align:1px;
+}
+.cite-btn:hover{background:var(--ink);color:#FFFFFF;border-color:var(--ink)}
+.abstain-why{
+  margin-top:8px;padding:10px 12px;border-radius:var(--r-sm);
+  background:var(--danger-bg);border:1px solid var(--danger-border);
+  font-family:var(--font-mono);font-size:12px;color:var(--danger);
+}
+
+/* ---------- exact quotes section ---------- */
+.quotes-box{
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--border);
+}
+.quotes-title{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-bottom:8px;font-family:var(--font-display);font-size:12px;
+  font-weight:700;text-transform:uppercase;letter-spacing:0.03em;color:var(--ink-2);
+}
+.quotes-title span{font-family:var(--font-mono);font-weight:400;text-transform:none;color:var(--ink-3);font-size:11px}
+.quote-item{
+  background:var(--surface);border:1px solid var(--border);
+  border-left:3px solid var(--mark-border);
+  border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;
+  cursor:pointer;transition:border-color 150ms var(--ease);
+}
+.quote-item:last-child{margin-bottom:0}
+.quote-item:hover{border-color:var(--ink-3);border-left-color:var(--mark-border)}
+.quote-meta{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin-bottom:4px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
+}
+.quote-num{
+  display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;
+  border-radius:4px;background:var(--ink);color:#FFFFFF;font-weight:600;
+}
+.quote-text{
+  font-family:var(--font-mono);font-size:12.5px;line-height:1.5;
+  color:var(--ink);overflow-wrap:anywhere;
+}
+.trace-bar{
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
+}
+
+/* ---------- evidence rail ---------- */
+#rail{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.passage{
+  background:var(--canvas);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:12px;margin-bottom:10px;
+  transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease);
+  scroll-margin:16px;
+}
+.passage.lit{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.passage.dim{opacity:0.55}
+.p-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0}
+.p-sec{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.p-score{font-family:var(--font-mono);font-size:11px;color:var(--ink-2);flex:none}
+.p-ranks{
+  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;
+  font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);
+}
+.p-ranks span{padding:2px 6px;border-radius:4px;background:var(--surface);border:1px solid var(--border)}
+.p-body{
+  font-size:12.5px;line-height:1.55;color:var(--ink-2);
+  white-space:pre-wrap;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;
+}
+.passage.open .p-body{-webkit-line-clamp:unset}
+mark.ev{
+  background:var(--mark-bg);color:var(--ink);
+  border-bottom:2px solid var(--mark-border);
+  padding:0 2px;border-radius:2px;
+}
+.p-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
+}
+.p-more{
+  background:none;border:none;color:var(--ink);font-family:var(--font-mono);
+  font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline;
+}
+
+/* ---------- upload & report modal ---------- */
+.drawer-backdrop{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(15,23,42,0.45);
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.drawer-backdrop.open{display:flex}
+.drawer{
+  width:100%;max-width:640px;max-height:90vh;overflow:auto;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:20px;
+}
+.dropzone{
+  border:1.5px dashed var(--border-strong);border-radius:var(--r-md);
+  padding:24px 16px;text-align:center;background:var(--canvas);
+  cursor:pointer;margin-bottom:14px;
+  transition:border-color 150ms var(--ease),background 150ms var(--ease);
+}
+.dropzone:hover,.dropzone.over{border-color:var(--ink);background:var(--subtle)}
+.dropzone p{font-size:14px;font-weight:500;color:var(--ink)}
+.dropzone small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:4px}
+.report-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;
+}
+.stat-box{
+  padding:10px;border-radius:var(--r-sm);background:var(--canvas);
+  border:1px solid var(--border);
+}
+.stat-box b{display:block;font-family:var(--font-display);font-size:18px;color:var(--ink)}
+.stat-box span{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)}
+table.tune-tbl{
+  width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:12px;
+  margin-top:8px;
+}
+table.tune-tbl th,table.tune-tbl td{
+  text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);
+}
+table.tune-tbl th{color:var(--ink-3);font-weight:500;font-size:11px}
+table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
+
+/* ---------- responsive ---------- */
+@media(max-width:960px){
+  main{grid-template-columns:minmax(0,1fr)}
+  #rail{position:static;max-height:none}
+}
+@media(max-width:640px){
+  header{position:static}
+  .header-inner{padding:10px 14px}
+  .ws-bar,main{padding-left:14px;padding-right:14px}
+  .panel{padding:14px}
+  .scenarios{grid-template-columns:minmax(0,1fr)}
+  .pill.model-pill{display:none}
+  .role-select,.btn-secondary{height:44px}
+  .seg button{height:38px}
+  .report-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="brand" href="/">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div>
+        <h1>VeriRAG</h1>
+        <span>Hybrid Search · Verbatim Quote Verification · RBAC</span>
+      </div>
+    </a>
+
+    <div class="header-controls">
+      <span class="pill live" id="statusPill"><i class="dot"></i><span id="statusText">connecting…</span></span>
+      <span class="pill model-pill" id="modelPill">models: loading…</span>
+      <select class="role-select" id="roleSelect" aria-label="Access Role (RBAC)" title="Pre-retrieval RBAC role filter">
+        <option value="viewer">Role: Viewer (public)</option>
+        <option value="employee" selected>Role: Employee (internal)</option>
+        <option value="executive">Role: Executive (confidential)</option>
+      </select>
+      <button class="btn-secondary" id="openUploadBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload Docs
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="ws-bar">
+  <div class="ws-info" id="wsInfo">
+    <span class="ws-tag">Workspace: <strong id="wsName">loading…</strong></span>
+    <span class="ws-tag">Chunks: <strong id="wsChunks">—</strong></span>
+    <span class="ws-tag">Auto-tuned: <strong id="wsTune">—</strong></span>
+    <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 8px">Ingestion Report</button>
+  </div>
+  <div style="display:flex;gap:14px;align-items:center">
+    <a class="api-link" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
+    <a class="api-link" href="/metrics" target="_blank" rel="noopener">Live /metrics</a>
+  </div>
+</div>
+
+<main>
+  <section class="panel" aria-label="Query & Grounded Answers">
+    <div class="panel-head">
+      <h2 class="panel-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Ask Your Knowledge Base
+      </h2>
+      <span class="panel-sub">Every claim verified against verbatim text</span>
+    </div>
+
+    <div class="scenarios" id="scenarios">
+      <button class="scenario" type="button" data-q="What is the Team plan price per user and uptime SLA?">
+        <div class="scenario-top"><span class="scenario-label">Table Extraction</span><span class="scenario-tag">table</span></div>
+        <div class="scenario-q">What is the Team plan price per user and uptime SLA?</div>
+      </button>
+      <button class="scenario" type="button" data-q="How do we resolve ERR-AUTH-401?">
+        <div class="scenario-top"><span class="scenario-label">Exact Error Code</span><span class="scenario-tag">hybrid BM25</span></div>
+        <div class="scenario-q">How do we resolve ERR-AUTH-401?</div>
+      </button>
+      <button class="scenario" type="button" data-q="Does Meridian Cloud offer dental insurance?">
+        <div class="scenario-top"><span class="scenario-label">Anti-Hallucination Gate</span><span class="scenario-tag">abstain</span></div>
+        <div class="scenario-q">Does Meridian Cloud offer dental insurance?</div>
+      </button>
+      <button class="scenario" type="button" data-q="What is the CEO base salary?">
+        <div class="scenario-top"><span class="scenario-label">RBAC Access Control</span><span class="scenario-tag rbac">confidential</span></div>
+        <div class="scenario-q">What is the CEO base salary? (Try Employee vs Executive)</div>
+      </button>
+    </div>
+
+    <div class="mode-row">
+      <div class="seg" role="group" aria-label="Retrieval strategy">
+        <button type="button" class="active" data-mode="hybrid" data-rerank="1">Hybrid + Cross-Encoder</button>
+        <button type="button" data-mode="dense" data-rerank="0">Dense Only</button>
+        <button type="button" data-mode="bm25" data-rerank="0">BM25 Only</button>
+      </div>
+      <span class="panel-sub" id="rbacHint">Pre-retrieval RBAC active</span>
+    </div>
+
+    <form class="ask-row" id="askForm">
+      <input id="qInput" type="text" placeholder="Ask about pricing tables, error codes, policies, or upload your own docs…" autocomplete="off" maxlength="1000">
+      <button class="btn-primary" id="askBtn" type="submit">Ask</button>
+    </form>
+
+    <div id="thread">
+      <div class="empty">
+        Pick a verification test above or ask any question. Answers only ship when code confirms the exact verbatim quote inside a retrieved chunk — otherwise the system refuses to guess.
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" id="rail" aria-label="Retrieved Evidence">
+    <div class="panel-head">
+      <h2 class="panel-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Retrieved Evidence
+      </h2>
+      <span class="panel-sub" id="evCount">0 passages</span>
+    </div>
+    <div id="passages">
+      <div class="empty">Retrieved chunks appear here with Vector rank, BM25 rank, Cross-Encoder score, and inline highlighted quotes.</div>
+    </div>
+  </aside>
+</main>
+
+<!-- Upload & Ingestion Report Modal -->
+<div class="drawer-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="drawer">
+    <div class="panel-head" style="margin-bottom:12px">
+      <h2 class="panel-title" id="modalTitle">Auto-Ingestion & Chunking Tuner</h2>
+      <button class="btn-secondary" id="closeModalBtn" type="button" style="height:32px;padding:0 10px">Close</button>
+    </div>
+
+    <div id="uploadSection">
+      <div class="dropzone" id="dropzone">
+        <p>Drop files here or click to select</p>
+        <small>Supports PDF, DOCX, Markdown, CSV, HTML, TXT · Auto-cleans duplicates, preserves tables/lists & tunes chunk size</small>
+        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv,.html,.htm" hidden>
+      </div>
+      <div id="uploadStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);margin-bottom:12px"></div>
+    </div>
+
+    <div id="reportSection"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let currentWs = null;
+let retrievalMode = 'hybrid';
+let useRerank = true;
+let busy = false;
+
+const ABSTAIN_WHY = {
+  no_passages_retrieved: 'No passages matched your query under your current RBAC access role.',
+  retrieval_below_threshold: 'Best retrieved passage fell below the cross-encoder relevance threshold.',
+  model_found_no_answer: 'The documents do not contain information answering this question.',
+  no_claim_passed_verification: 'Every draft claim failed deterministic verbatim quote verification and was blocked.',
+  evidence_does_not_address_question: 'Relevant text exists, but it does not cover the specific terms of your question.'
+};
+
+function renderReport(ws) {
+  if (!ws) return;
+  const c = ws.cleaning || {};
+  const t = ws.tuning || {};
+  const cands = t.candidates || [];
+  let html = '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px">Workspace: ' + esc(ws.name) + '</div>';
+  html += '<div class="report-grid">'
+    + '<div class="stat-box"><b>' + (ws.chunks || 0) + '</b><span>Chunks indexed</span></div>'
+    + '<div class="stat-box"><b>' + ((c.exact_duplicates_removed || 0) + (c.near_duplicates_removed || 0)) + '</b><span>Duplicates removed</span></div>'
+    + '<div class="stat-box"><b>' + (c.tables_preserved || 0) + '</b><span>Tables preserved</span></div>'
+    + '<div class="stat-box"><b>' + (t.selected_target_tokens || 256) + 't</b><span>Tuned chunk size</span></div>'
+    + '</div>';
+
+  if (cands.length) {
+    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:8px">Auto-tuning sweep (' + (t.probes_generated || 0) + ' synthetic probes · ' + (t.elapsed_ms || 0) + 'ms)</div>';
+    html += '<table class="tune-tbl"><thead><tr><th>Target</th><th>Chunks</th><th>Avg / Max tok</th><th>Recall@5</th><th>MRR</th><th>Status</th></tr></thead><tbody>';
+    for (const row of cands) {
+      html += '<tr class="' + (row.selected ? 'win' : '') + '">'
+        + '<td>' + row.target_tokens + ' tok</td>'
+        + '<td>' + row.chunk_count + '</td>'
+        + '<td>' + row.avg_tokens + ' / ' + row.max_tokens_seen + '</td>'
+        + '<td>' + Math.round(row.recall_at_5 * 100) + '%</td>'
+        + '<td>' + row.mrr.toFixed(3) + '</td>'
+        + '<td>' + (row.selected ? 'SELECTED' : '—') + '</td>'
+        + '</tr>';
+    }
+    html += '</tbody></table>';
+  }
+
+  if (ws.documents && ws.documents.length) {
+    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:14px;margin-bottom:4px">Documents (' + ws.documents.length + ')</div>';
+    html += ws.documents.map(d =>
+      '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px">'
+      + '<span>' + esc(d.name) + '</span>'
+      + '<span style="color:' + (d.access_level === 'confidential' ? 'var(--danger)' : 'var(--ink-3)') + '">' + esc(d.access_level) + ' · ' + d.blocks + ' blocks</span>'
+      + '</div>'
+    ).join('');
+  }
+  $('reportSection').innerHTML = html;
+}
+
+function setWorkspace(ws) {
+  currentWs = ws;
+  $('wsName').textContent = ws.name;
+  $('wsChunks').textContent = ws.chunks;
+  const tok = ws.tuning && ws.tuning.selected_target_tokens ? ws.tuning.selected_target_tokens + ' tok' : '256 tok';
+  $('wsTune').textContent = tok;
+  renderReport(ws);
+}
+
+async function boot() {
+  try {
+    const h = await (await fetch('/health')).json();
+    $('statusText').textContent = 'live · v' + h.version;
+    $('modelPill').textContent = h.embedding_model.split('/').pop() + ' · ' + h.rerank_model.split('/').pop();
+    const ws = await (await fetch('/workspaces/' + encodeURIComponent(h.default_workspace))).json();
+    setWorkspace(ws);
+  } catch (e) {
+    $('statusText').textContent = 'offline';
+  }
+}
+
+function markPassage(text, quotes, n) {
+  const spans = (quotes || []).filter(q => q.n === n).map(q => [q.start, q.end]).sort((a,b) => a[0] - b[0]);
+  if (!spans.length) return { html: esc(text), marked: false };
+  const merged = [];
+  for (const s of spans) {
+    const last = merged[merged.length - 1];
+    if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]);
+    else merged.push([s[0], s[1]]);
+  }
+  let out = '', pos = 0;
+  for (const [a, b] of merged) {
+    out += esc(text.slice(pos, a)) + '<mark class="ev">' + esc(text.slice(a, b)) + '</mark>';
+    pos = b;
+  }
+  return { html: out + esc(text.slice(pos)), marked: true };
+}
+
+function highlightPassage(n) {
+  document.querySelectorAll('.passage').forEach(p => p.classList.remove('lit'));
+  const el = document.querySelector('.passage[data-n="' + n + '"]');
+  if (el) {
+    el.classList.add('lit', 'open');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function renderPassages(passages, quotes, abstained) {
+  $('evCount').textContent = passages.length + ' passages';
+  if (!passages.length) {
+    $('passages').innerHTML = '<div class="empty">No passages retrieved for this role/query.</div>';
+    return;
+  }
+  $('passages').innerHTML = passages.map((p, i) => {
+    const n = i + 1;
+    const mk = markPassage(p.text, quotes, n);
+    const ranks = [];
+    if (p.vector_rank) ranks.push('vec #' + p.vector_rank);
+    if (p.bm25_rank) ranks.push('bm25 #' + p.bm25_rank);
+    if (p.rerank_score !== null && p.rerank_score !== undefined) ranks.push('rerank ' + p.rerank_score.toFixed(3));
+    ranks.push(p.access_level);
+    return '<div class="passage' + (abstained ? ' dim' : '') + (mk.marked ? ' open' : '') + '" data-n="' + n + '">'
+      + '<div class="p-head"><span class="quote-num">' + n + '</span><span class="p-sec">' + esc(p.section || p.source) + '</span><span class="p-score">' + p.score.toFixed(3) + '</span></div>'
+      + '<div class="p-ranks">' + ranks.map(r => '<span>' + esc(r) + '</span>').join('') + '</div>'
+      + '<div class="p-body">' + mk.html + '</div>'
+      + '<div class="p-foot"><span>' + esc(p.source) + (p.page ? ' · p.' + p.page : '') + '</span>'
+      + (!mk.marked && p.text.length > 260 ? '<button class="p-more" type="button">expand</button>' : '')
+      + '</div></div>';
+  }).join('');
+
+  document.querySelectorAll('.p-more').forEach(btn => {
+    btn.onclick = () => {
+      const card = btn.closest('.passage');
+      card.classList.toggle('open');
+      btn.textContent = card.classList.contains('open') ? 'collapse' : 'expand';
+    };
+  });
+}
+
+async function runQuery(question) {
+  question = (question || '').trim();
+  if (!question || busy || !currentWs) return;
+  busy = true;
+  $('askBtn').disabled = true;
+  document.querySelectorAll('.scenario').forEach(b => b.disabled = true);
+  $('qInput').value = question;
+
+  const thread = $('thread');
+  thread.querySelector('.empty')?.remove();
+  const qb = document.createElement('div');
+  qb.className = 'q-bubble';
+  qb.textContent = question;
+  thread.appendChild(qb);
+
+  const card = document.createElement('div');
+  card.className = 'a-card';
+  card.innerHTML = '<span class="badge neutral">Retrieving & verifying verbatim quotes…</span>';
+  thread.appendChild(card);
+  card.scrollIntoView({ block: 'nearest' });
+
+  try {
+    const resp = await fetch('/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question,
+        workspace_id: currentWs.workspace_id,
+        role: $('roleSelect').value,
+        top_k: 5,
+        retrieval_mode: retrievalMode,
+        use_rerank: useRerank
+      })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: 'HTTP ' + resp.status }));
+      throw new Error(err.detail || 'Request failed');
+    }
+    const data = await resp.json();
+    const t = data.trace;
+
+    let statusHtml = '';
+    if (data.abstained) {
+      statusHtml = '<span class="badge abs">ABSTAINED · REFUSED TO GUESS</span>';
+    } else {
+      statusHtml = '<span class="badge ok">VERIFIED</span>'
+        + '<span class="badge ok">' + data.quotes.length + ' EXACT QUOTE' + (data.quotes.length === 1 ? '' : 'S') + '</span>';
+    }
+    if (data.unverified_claims_dropped > 0) {
+      statusHtml += '<span class="badge abs">' + data.unverified_claims_dropped + ' UNVERIFIED DROPPED</span>';
+    }
+    statusHtml += '<span class="badge neutral">role: ' + esc(t.role) + (t.rbac_filtered ? ' (' + t.rbac_filtered + ' restricted hidden)' : '') + '</span>';
+
+    const ansHtml = esc(data.answer)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[(\d+)\]/g, '<button class="cite-btn" type="button" data-n="$1">$1</button>');
+
+    let quotesHtml = '';
+    if (data.quotes && data.quotes.length) {
+      quotesHtml = '<div class="quotes-box"><div class="quotes-title">Exact Verbatim Quotes<span>verified substring match in code</span></div>'
+        + data.quotes.map(q =>
+          '<div class="quote-item" data-n="' + q.n + '" tabindex="0">'
+          + '<div class="quote-meta"><span class="quote-num">' + q.n + '</span><span>' + esc(q.source) + (q.section ? ' · ' + esc(q.section) : '') + '</span><span>chars ' + q.start + '–' + q.end + '</span></div>'
+          + '<div class="quote-text">&ldquo;' + esc(q.quote) + '&rdquo;</div>'
+          + '</div>'
+        ).join('') + '</div>';
+    }
+
+    const whyHtml = data.abstained && ABSTAIN_WHY[data.abstain_reason]
+      ? '<div class="abstain-why">' + esc(ABSTAIN_WHY[data.abstain_reason]) + '</div>'
+      : '';
+
+    const traceHtml = '<div class="trace-bar">'
+      + '<span>mode: ' + esc(t.mode) + (t.reranker !== 'none' ? ' + rerank' : '') + '</span>'
+      + '<span>embed ' + t.embed_ms + 'ms</span>'
+      + '<span>bm25 ' + t.bm25_ms + 'ms</span>'
+      + '<span>rerank ' + t.rerank_ms + 'ms</span>'
+      + '<span>verify ' + t.verify_ms + 'ms</span>'
+      + '<span><strong>total ' + t.total_ms + 'ms</strong></span>'
+      + '</div>';
+
+    card.innerHTML = '<div class="status-row">' + statusHtml + '</div>'
+      + '<div class="answer-body">' + ansHtml + '</div>'
+      + whyHtml + quotesHtml + traceHtml;
+
+    card.querySelectorAll('[data-n]').forEach(el => {
+      el.onclick = () => highlightPassage(Number(el.dataset.n));
+    });
+
+    renderPassages(data.passages || [], data.quotes || [], data.abstained);
+  } catch (e) {
+    card.innerHTML = '<div class="abstain-why">Error: ' + esc(e.message) + '</div>';
+  } finally {
+    busy = false;
+    $('askBtn').disabled = false;
+    document.querySelectorAll('.scenario').forEach(b => b.disabled = false);
+    card.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+async function uploadFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  $('uploadStatus').textContent = 'Parsing, deduplicating, and auto-tuning chunk size…';
+  const fd = new FormData();
+  for (const f of fileList) fd.append('files', f);
+  fd.append('name', fileList.length === 1 ? fileList[0].name : fileList.length + ' Uploaded Docs');
+  fd.append('access_level', 'public');
+  fd.append('auto_tune', 'true');
+  try {
+    const resp = await fetch('/workspaces/upload', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Upload failed');
+    setWorkspace(data);
+    $('uploadStatus').textContent = 'Indexed ' + data.chunks + ' chunks (auto-tuned to ' + (data.tuning.selected_target_tokens || 256) + ' tokens). Ready to query!';
+    $('thread').innerHTML = '<div class="empty">Workspace switched to <strong>' + esc(data.name) + '</strong>. Ask any question about your uploaded files.</div>';
+    $('passages').innerHTML = '<div class="empty">Retrieved passages from your uploaded workspace will appear here.</div>';
+  } catch (e) {
+    $('uploadStatus').textContent = 'Upload error: ' + e.message;
+  }
+}
+
+// Event wiring
+document.querySelectorAll('.scenario').forEach(btn => {
+  btn.onclick = () => runQuery(btn.dataset.q);
+});
+document.querySelectorAll('.seg button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.seg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    retrievalMode = btn.dataset.mode;
+    useRerank = btn.dataset.rerank === '1';
+  };
+});
+$('askForm').onsubmit = e => { e.preventDefault(); runQuery($('qInput').value); };
+$('openUploadBtn').onclick = () => $('modalBackdrop').classList.add('open');
+$('inspectReportBtn').onclick = () => $('modalBackdrop').classList.add('open');
+$('closeModalBtn').onclick = () => $('modalBackdrop').classList.remove('open');
+$('modalBackdrop').onclick = e => { if (e.target === $('modalBackdrop')) $('modalBackdrop').classList.remove('open'); };
+$('dropzone').onclick = () => $('fileInput').click();
+$('fileInput').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.remove('over'); }));
+$('dropzone').addEventListener('drop', e => uploadFiles(e.dataTransfer.files));
+
+boot();
+</script>
+</body>
+</html>

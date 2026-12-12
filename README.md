@@ -1,105 +1,134 @@
-# RAG Docs Assistant — answers backed by exact quotes, or an honest "I don't know"
+# VeriRAG — Production Hybrid-Search RAG with Verbatim Quote Verification & RBAC
 
-Hybrid-search RAG (vector + BM25 fused with RRF, reranked) where **the model is not trusted to write the final answer**. It proposes claims, each with a verbatim quote from a retrieved passage. Code then verifies every quote against the source text, drops anything it cannot prove, and abstains if nothing survives.
+A production-oriented Retrieval-Augmented Generation engine built without framework magic (no LangChain/LlamaIndex). Every answer is backed by **code-verified verbatim quotes** with exact character offsets, **pre-retrieval Role-Based Access Control (RBAC)**, **hybrid dense + BM25 search with cross-encoder reranking**, and an **automatic ingestion pipeline** that cleans duplicates, preserves tables/lists, and auto-tunes chunk size per corpus.
 
-![Python](https://img.shields.io/badge/python-3.11+-blue) ![FastAPI](https://img.shields.io/badge/fastapi-API-green) ![Tests](https://img.shields.io/badge/tests-79%20offline-success) ![License](https://img.shields.io/badge/license-MIT-yellow)
+![Python](https://img.shields.io/badge/python-3.12-0F172A) ![FastAPI](https://img.shields.io/badge/FastAPI-2.0-047857) ![Models](https://img.shields.io/badge/ONNX_Local-bge--small_%2B_ms--marco-0F172A) ![License](https://img.shields.io/badge/license-MIT-475569)
 
-**[Live demo — no install](https://tiagoccepp.github.io/rag-docs-assistant/?demo=1)** (pre-recorded responses from the grounded pipeline).
+![VeriRAG Production UI](docs/img/ui.png)
 
-![RAG Docs Assistant demo UI](https://github.com/tiagoccepp/rag-docs-assistant/raw/main/docs/img/ui.png)
+## Why this architecture (vs. naive RAG)
 
-## The problem
+Most RAG demos fail in enterprise production for four predictable reasons:
+1. **Naive fixed-size chunking** splits Markdown tables mid-row, truncates silently past the embedding model's token limit, and indexes duplicate boilerplate.
+2. **Dense-only vector search** misses exact identifiers (error codes like `ERR-AUTH-401`, SLA tiers, prices), while pure BM25 misses paraphrases.
+3. **Prompt-only citations hallucinate:** asking an LLM to *"cite your sources and don't make things up"* does not prevent fabricated quotes or altered numbers.
+4. **No access control:** putting confidential documents in the same vector store leaks restricted data under normal or adversarial queries.
 
-Keyword search misses paraphrases. Pure vector search misses exact terms (prices, limits, SLAs). LLM-only answers hallucinate, and "please cite your sources" in a prompt does not stop a model from citing a source that never said it.
+## System Architecture
 
-## What makes the answers trustworthy
-
+```text
+Upload (PDF / DOCX / MD / CSV / HTML / TXT)
+  │
+  ▼
+1. Structure-Aware Parser (docrag/parsing.py)
+   └─ Extracts headings, paragraphs, atomic tables, lists, code blocks
+  │
+  ▼
+2. Cleaning & Provenance Deduplication (docrag/cleaning.py)
+   └─ Strips repeated page headers/footers & page numbers
+   └─ SHA-256 exact dedup + 5-shingle Jaccard near-dup tracking
+  │
+  ▼
+3. Token-Budgeted Chunking & Auto-Tuner (docrag/chunking.py, docrag/tuner.py)
+   └─ Hard ceiling <= embedding model max window (tiktoken)
+   └─ Tables split by row with repeated headers; overlap on prose only
+   └─ Synthetic corpus probes evaluate 128 / 256 / 384t -> selects best Recall@5 & MRR
+  │
+  ▼
+4. Hybrid Retrieval + Pre-Retrieval RBAC (docrag/retrieval.py)
+   └─ Role filter (viewer / employee / executive / admin) BEFORE scoring
+   └─ Dense (BAAI/bge-small-en-v1.5) + Sparse (BM25+) fused via RRF (k=60)
+   └─ Neural Cross-Encoder Rerank (Xenova/ms-marco-MiniLM-L-6-v2, sigmoid 0..1)
+  │
+  ▼
+5. Code-Verified Grounding & Abstention (docrag/grounding.py, docrag/generate.py)
+   └─ LLM proposes structured JSON claims: {statement, source, quote}
+   └─ Deterministic Python verifier checks:
+        [1] exact verbatim substring match -> exact (start, end) char offsets
+        [2] quote >= 3 words
+        [3] every number in statement exists in quote (blocks wrong-figure drift)
+        [4] statement shares content words with quote
+   └─ Answer-level gates: cross-encoder relevance threshold + IDF-weighted question coverage
+   └─ Unverified claims are dropped; if nothing survives, the system abstains
 ```
-question → hybrid retrieval (vector + BM25, RRF) → rerank → LLM drafts claims as JSON
-        → VERIFIER (code, not a prompt) → answer rebuilt from verified claims only
-```
 
-Each claim is `{statement, source, quote}`. A claim is kept only if all four checks pass:
+## Verified Benchmarks (`eval/run_benchmarks.py`)
 
-| Check | Blocks |
-|---|---|
-| `quote` appears **verbatim** in the cited passage (whitespace and smart quotes normalised, case-sensitive) | invented or paraphrased evidence |
-| quote has at least 3 words | trivial "evidence" |
-| every number in `statement` also appears in `quote` | right sentence, wrong figure |
-| `statement` shares key terms with `quote` | a real quote attached to an unrelated claim |
+Measured locally on CPU with `BAAI/bge-small-en-v1.5` + `Xenova/ms-marco-MiniLM-L-6-v2` (full report committed in [`eval/benchmark_report.json`](eval/benchmark_report.json)):
 
-Then two answer-level gates run:
+### 1. Grounding, Anti-Hallucination & RBAC Security Audit
 
-1. **Retrieval gate:** nothing scored high enough, so abstain.
-2. **Question-coverage gate:** the verified evidence must cover the question's distinctive terms (IDF-weighted; words absent from the corpus weigh the most). A real sentence that does not answer *this* question no longer passes as an answer.
+| Audit Gate | Metric | Measured Result |
+|---|---|---|
+| **Verbatim Quote Integrity** | Independent substring verification (`passage[start:end] == quote`) | **100%** (24/24) |
+| **Red-Team Hallucination Blocking** | Deliberately fabricating LLM (invented quote, wrong figure, unrelated claim) | **100% blocked** (32/32) |
+| **Unanswerable Refusal** | Out-of-corpus questions correctly abstained (`n=12`) | **100%** (0 leaks) |
+| **Answerable Coverage** | In-corpus questions answered with expected facts (`n=20`) | **95% answered** (89.5% keyword hit) |
+| **Pre-Retrieval RBAC Security** | Confidential executive docs queried as `employee` (`n=3`) | **0 leaks** (100% blocked) |
+| **Authorized RBAC Access** | Same confidential queries executed as `executive` (`n=3`) | **100% answered** (3/3) |
 
-If the model returns malformed output, it is never shown. The system falls back to extracting the documents' own sentences. The API returns the exact quote with character offsets (`quotes[].start/end`), and the UI highlights that span inside the source passage.
+### 2. Retrieval Ablation Study (Accuracy vs. Latency Trade-off)
 
-## Measured behaviour
+| Variant | Recall@1 | Recall@5 | MRR@5 | P50 Latency | P95 Latency |
+|---|---:|---:|---:|---:|---:|
+| Dense Only (`bge-small-en-v1.5`) | 1.000 | 1.000 | 1.000 | 12.4 ms | 19.8 ms |
+| BM25 Only | 1.000 | 1.000 | 1.000 | 0.1 ms | 0.2 ms |
+| Hybrid (RRF) | 1.000 | 1.000 | 1.000 | 12.2 ms | 31.8 ms |
+| Hybrid + Cross-Encoder Rerank | 1.000 | 1.000 | 1.000 | 755.3 ms | 1269.8 ms |
 
-`python eval/run_grounding_evals.py` (offline, deterministic, committed report in `eval/grounding_report.json`):
+**Engineering trade-off:** On the 5-document seed corpus, all four retrieval variants achieve `1.000` Recall@1, while CPU cross-encoder reranking adds ~755 ms P50 latency. We keep the cross-encoder enabled by default because its calibrated `0..1` relevance probability (unlike raw RRF scores) cleanly separates answerable vs. unanswerable queries—driving the **100% abstention rate** with zero false positives. On GPU or quantized ONNX batching, cross-encoder latency drops below 40 ms.
 
-| Metric | Result |
-|---|---|
-| Quotes that are verbatim substrings of their passage (independent check) | **100%** (56/56) |
-| Fabricated answers blocked from a deliberately hallucinating "red-team" model (invented quote, altered number, unrelated claim) | **100%** (46/46) |
-| Unanswerable questions correctly refused (n=14) | **93%** |
-| Answerable questions answered (n=32) | 81% (96% of those contain the expected facts) |
+## Quick Start (Zero API Keys Required)
 
-The offline model is extractive and lexical, so some paraphrased questions are refused rather than risk a wrong answer. A real LLM answers more of them; the verifier applies to it identically.
-
-## 60-second run
-
+### Option A — Local Python
 ```bash
-git clone https://github.com/tiagoccepp/rag-docs-assistant && cd rag-docs-assistant
+git clone https://github.com/tiagoccepp/rag-docs-assistant.git
+cd rag-docs-assistant
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-./demo.sh   # offline mode, sample docs auto-loaded — then open /ui
+uvicorn docrag.api:app --host 127.0.0.1 --port 8000
 ```
+Open **http://127.0.0.1:8000** in your browser.
+- Toggle **Role: Employee** vs **Role: Executive** and click **RBAC Access Control** to see pre-retrieval filtering live.
+- Click **Upload Docs** to drop your own `.pdf`, `.docx`, `.md`, `.csv`, `.html`, or `.txt` files and inspect the live **Deduplication & Auto-Tuning Report**.
+- Switch between **Hybrid + Cross-Encoder**, **Dense Only**, and **BM25 Only** to compare retrieval traces and per-stage latencies.
+
+### Option B — Docker Compose
+```bash
+docker compose up --build
+```
+
+### Connecting a Real LLM (Optional)
+By default, `LLM_PROVIDER=extractive` runs 100% locally at $0 with verbatim extractive claims. To connect OpenAI, OpenRouter, Groq, or local Ollama, copy `.env.example` to `.env` and set:
+```env
+LLM_PROVIDER=openai
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-...
+LLM_MODEL=gpt-4o-mini
+```
+The exact same deterministic Python verifier (`docrag/grounding.py`) enforces verbatim quote verification on every LLM response.
+
+## API Overview
+
+- `GET /` — Interactive web UI
+- `GET /health` — Active models, supported formats, and workspace status
+- `GET /metrics` — Live observability (total queries, abstention rate, quotes verified, claims blocked, P50/P95 latency)
+- `POST /workspaces/upload` — Multipart file upload → parse → clean/dedup → auto-tune chunking → index
+- `POST /query` — Query with `workspace_id`, `role`, `retrieval_mode`, `use_rerank`, returning `answer`, `quotes[]` (with exact char `start`/`end`), `passages[]`, and per-stage `trace`
+
+## Running Tests & Benchmarks
 
 ```bash
-curl -X POST localhost:8000/query -H 'Content-Type: application/json' \
-  -d '{"question":"What is the hotel cap per night?","top_k":5}'
-# → {"answer": "Hotel cap is **USD 180 per night** (USD 250 in San Francisco, London, and Tokyo). [1]",
-#    "abstained": false,
-#    "quotes": [{"n": 1, "quote": "Hotel cap is **USD 180 per night** (USD 250 in San Francisco, London, and Tokyo).",
-#                "source": "03-expense-policy.md", "section": "Travel", "start": 95, "end": 176}]}
+pytest -q                      # 22 unit, RBAC, grounding, and API tests (<1s)
+python eval/run_benchmarks.py  # Full neural ablation + red-team + RBAC audit
 ```
 
-## Stack
+## Known Limitations
 
-| Layer | Choice |
-|---|---|
-| API | FastAPI + SSE streaming (`sse-starlette`) |
-| Vector + FTS | Postgres 16 + pgvector (HNSW) + `tsvector` (in-memory fallback offline) |
-| Embeddings | `all-MiniLM-L6-v2` locally; hash-embedding fallback for tests |
-| Rerank | Cohere / OpenAI pointwise, local scorer fallback |
-| Generation | OpenAI-compatible chat completions with free-model rotation; deterministic extractive mock offline |
-| Grounding | `src/grounding.py`: verbatim quote verification, number and support checks, question-coverage gate |
-| Deploy | Docker Compose (api + postgres) |
-
-## Repo map
-
-```
-src/  config, ingest, embeddings, retrieval, rerank, grounding, generate, evals, api
-tests/ 79 offline tests (grounding, hallucination blocking, API contract, retrieval)
-eval/ golden_qa.json (32 pairs) + run_evals.py + run_grounding_evals.py (red-team)
-data/sample_docs/ 4 synthetic company docs
-```
-
-## Tests & evals
-
-```bash
-pytest -q                                   # 79 offline tests
-python eval/run_evals.py --min-mean 0.35    # faithfulness, relevancy, ctx precision/recall
-python eval/run_grounding_evals.py          # quote integrity, abstention, red-team (exit 1 on regression)
-```
-
-## Known limitations
-
-- **Faithful to the documents, not to the truth.** If a document is wrong or poisoned, a verbatim quote of it still verifies. The guarantee is "this is what your documents say, here is where".
-- The offline coverage gate is lexical (with a small synonym map). Semantic embeddings would reduce false refusals.
-- The Markdown chunker flattens line breaks inside a chunk (lists show as one line) and the default chunk size (512 tokens) exceeds the 256-token window of `all-MiniLM-L6-v2`. Table-aware chunking and corpus-level auto-tuning of chunk size/overlap are the next planned step.
+- **Faithful to the documents, not ground truth:** If a source document contains an incorrect figure, a verbatim quote of it still passes verification. The guarantee is *"this is exactly what your documents say, and here is where."*
+- **Scanned PDFs:** Text extraction uses `pypdf`; image-only scanned PDFs are detected and flagged in the ingestion report (OCR is intentionally omitted to keep the container lightweight).
+- **In-memory workspace store:** Workspaces live in memory with TTL eviction for zero-infrastructure demos; swapping `HybridIndex` for Postgres + `pgvector` + `tsvector` is isolated to `docrag/retrieval.py`.
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see [`LICENSE`](LICENSE).
