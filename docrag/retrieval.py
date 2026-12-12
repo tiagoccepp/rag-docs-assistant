@@ -11,6 +11,7 @@ import math
 import re
 import time
 from abc import ABC, abstractmethod
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Literal, Sequence
 
@@ -286,6 +287,24 @@ class RetrievalTrace:
         }
 
 
+@dataclass
+class SyncStats:
+    chunks_before: int = 0
+    chunks_after: int = 0
+    vectors_reused: int = 0
+    vectors_embedded: int = 0
+    chunks_purged: int = 0
+
+    def as_dict(self) -> dict:
+        return {
+            "chunks_before": self.chunks_before,
+            "chunks_after": self.chunks_after,
+            "vectors_reused": self.vectors_reused,
+            "vectors_embedded": self.vectors_embedded,
+            "chunks_purged": self.chunks_purged,
+        }
+
+
 class HybridIndex:
     """In-memory hybrid vector + BM25 index with pre-retrieval RBAC filtering."""
 
@@ -318,6 +337,71 @@ class HybridIndex:
             self._matrix = np.vstack([self._matrix, new_vecs])
         self._rebuild_lexical()
 
+    def sync_chunks(self, desired_chunks: Sequence[Chunk]) -> SyncStats:
+        """Incrementally reconcile index to `desired_chunks` via content-addressed delta sync.
+
+        - Unchanged chunks reuse their existing embedding vector in O(1) (zero model calls).
+        - Only new or modified chunk texts are sent to `self.embedder.embed()`.
+        - Chunks from deleted or overwritten documents are evicted immediately from both
+          the vector matrix and the BM25 index so stale text can never be retrieved.
+        """
+        chunks_before = len(self.chunks)
+        existing_vecs: dict[str, np.ndarray] = {}
+        old_keys: Counter[tuple[str, str]] = Counter()
+        if self._matrix is not None:
+            for i, c in enumerate(self.chunks):
+                h = c.content_hash
+                existing_vecs[h] = self._matrix[i]
+                old_keys[(c.source, h)] += 1
+
+        if not desired_chunks:
+            self.chunks = []
+            self._matrix = None
+            self._bm25 = None
+            self._stem_df = {}
+            return SyncStats(
+                chunks_before=chunks_before,
+                chunks_after=0,
+                vectors_reused=0,
+                vectors_embedded=0,
+                chunks_purged=chunks_before,
+            )
+
+        missing_hashes: list[str] = []
+        missing_texts: list[str] = []
+        seen_missing: set[str] = set()
+        reused = 0
+
+        for c in desired_chunks:
+            h = c.content_hash
+            if h in existing_vecs:
+                reused += 1
+            elif h not in seen_missing:
+                seen_missing.add(h)
+                missing_hashes.append(h)
+                missing_texts.append(c.text)
+
+        if missing_texts:
+            computed = self.embedder.embed(missing_texts)
+            for h, vec in zip(missing_hashes, computed):
+                existing_vecs[h] = vec
+
+        rows = [existing_vecs[c.content_hash] for c in desired_chunks]
+        self._matrix = np.vstack(rows).astype(np.float32, copy=False)
+        self.chunks = list(desired_chunks)
+        self._rebuild_lexical()
+
+        new_keys: Counter[tuple[str, str]] = Counter((c.source, c.content_hash) for c in desired_chunks)
+        purged = sum((old_keys - new_keys).values())
+
+        return SyncStats(
+            chunks_before=chunks_before,
+            chunks_after=len(self.chunks),
+            vectors_reused=reused,
+            vectors_embedded=len(missing_texts),
+            chunks_purged=purged,
+        )
+
     def _rebuild_lexical(self) -> None:
         from docrag.grounding import stem
 
@@ -330,8 +414,8 @@ class HybridIndex:
         self._stem_df = df
 
     def term_weight(self, stemmed_term: str) -> float:
-        """Corpus IDF of a stemmed term; terms absent from the corpus get max weight."""
-        n = max(1, len(self.chunks))
+        """Corpus IDF of a stemmed term; smoothed with a floor of N>=8 for single-doc workspaces."""
+        n = max(8, len(self.chunks))
         df = self._stem_df.get(stemmed_term, 0)
         return math.log(1.0 + (n - df + 0.5) / (df + 0.5))
 

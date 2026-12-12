@@ -363,6 +363,25 @@ table.tune-tbl th,table.tune-tbl td{
 }
 table.tune-tbl th{color:var(--ink-3);font-weight:500;font-size:11px}
 table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
+.delta-banner{
+  padding:10px 12px;border-radius:var(--r-sm);margin:10px 0;
+  background:var(--ok-bg);border:1px solid var(--ok-border);
+  font-family:var(--font-mono);font-size:11.5px;color:var(--ok);line-height:1.5;
+}
+.doc-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 0;border-bottom:1px solid var(--border);
+  font-family:var(--font-mono);font-size:12px;
+}
+.doc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink-3);font-size:11px}
+.btn-del{
+  height:30px;padding:0 10px;border-radius:4px;
+  border:1px solid var(--danger-border);background:var(--danger-bg);
+  color:var(--danger);font-family:var(--font-mono);font-size:11px;font-weight:600;
+  cursor:pointer;flex:none;transition:background 150ms var(--ease);
+}
+.btn-del:hover{background:#FEE2E2}
+.btn-del:disabled{opacity:0.5;cursor:wait}
 
 /* ---------- responsive ---------- */
 @media(max-width:960px){
@@ -378,6 +397,7 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
   .pill.model-pill{display:none}
   .role-select,.btn-secondary{height:44px}
   .seg button{height:38px}
+  .btn-del{height:44px;padding:0 14px}
   .report-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -407,7 +427,7 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
       </select>
       <button class="btn-secondary" id="openUploadBtn" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Upload Docs
+        Manage Docs
       </button>
     </div>
   </div>
@@ -416,9 +436,10 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
 <div class="ws-bar">
   <div class="ws-info" id="wsInfo">
     <span class="ws-tag">Workspace: <strong id="wsName">loading…</strong></span>
+    <span class="ws-tag">Docs: <strong id="wsDocs">—</strong></span>
     <span class="ws-tag">Chunks: <strong id="wsChunks">—</strong></span>
     <span class="ws-tag">Auto-tuned: <strong id="wsTune">—</strong></span>
-    <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 8px">Ingestion Report</button>
+    <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 8px">Manage &amp; Sync Report</button>
   </div>
   <div style="display:flex;gap:14px;align-items:center">
     <a class="api-link" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
@@ -456,7 +477,7 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
     </div>
 
     <div class="mode-row">
-      <div class="seg" role="group" aria-label="Retrieval strategy">
+      <div class="seg" id="retrievalSeg" role="group" aria-label="Retrieval strategy">
         <button type="button" class="active" data-mode="hybrid" data-rerank="1">Hybrid + Cross-Encoder</button>
         <button type="button" data-mode="dense" data-rerank="0">Dense Only</button>
         <button type="button" data-mode="bm25" data-rerank="0">BM25 Only</button>
@@ -490,21 +511,35 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
   </aside>
 </main>
 
-<!-- Upload & Ingestion Report Modal -->
+<!-- Upload & Incremental Document Manager Modal -->
 <div class="drawer-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="drawer">
     <div class="panel-head" style="margin-bottom:12px">
-      <h2 class="panel-title" id="modalTitle">Auto-Ingestion & Chunking Tuner</h2>
-      <button class="btn-secondary" id="closeModalBtn" type="button" style="height:32px;padding:0 10px">Close</button>
+      <h2 class="panel-title" id="modalTitle">Workspace Documents &amp; Incremental Delta Sync</h2>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn-secondary" id="resetDemoBtn" type="button" style="height:32px;padding:0 10px;font-size:12px" title="Restore the 5 default Meridian enterprise docs">Reset Demo</button>
+        <button class="btn-secondary" id="closeModalBtn" type="button" style="height:32px;padding:0 10px">Close</button>
+      </div>
     </div>
 
     <div id="uploadSection">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="seg" id="uploadModeSeg" role="group" aria-label="Upload mode">
+          <button type="button" class="active" data-umode="append">+ Add / Update in Workspace</button>
+          <button type="button" data-umode="fresh">Start Fresh Workspace</button>
+        </div>
+        <select class="role-select" id="uploadAccessSelect" aria-label="Document classification" style="height:32px;font-size:11.5px">
+          <option value="public" selected>Access: public</option>
+          <option value="internal">Access: internal</option>
+          <option value="confidential">Access: confidential</option>
+        </select>
+      </div>
       <div class="dropzone" id="dropzone">
-        <p>Drop files here or click to select</p>
-        <small>Supports PDF, DOCX, Markdown, CSV, HTML, TXT · Auto-cleans duplicates, preserves tables/lists & tunes chunk size</small>
+        <p id="dropzoneTitle">Drop files to add or overwrite in current workspace</p>
+        <small>Same filename overwrites &amp; purges old chunks · Unchanged chunks reuse vectors in O(1) without re-embedding</small>
         <input type="file" id="fileInput" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv,.html,.htm" hidden>
       </div>
-      <div id="uploadStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);margin-bottom:12px"></div>
+      <div id="uploadStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);margin-bottom:8px"></div>
     </div>
 
     <div id="reportSection"></div>
@@ -518,6 +553,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let currentWs = null;
 let retrievalMode = 'hybrid';
 let useRerank = true;
+let uploadMode = 'append';
 let busy = false;
 
 const ABSTAIN_WHY = {
@@ -528,22 +564,58 @@ const ABSTAIN_WHY = {
   evidence_does_not_address_question: 'Relevant text exists, but it does not cover the specific terms of your question.'
 };
 
+function formatMutation(m) {
+  if (!m || !m.op) return '';
+  const ops = [];
+  if (m.docs_added && m.docs_added.length) ops.push('+' + m.docs_added.length + ' added (' + m.docs_added.join(', ') + ')');
+  if (m.docs_updated && m.docs_updated.length) ops.push('~' + m.docs_updated.length + ' updated (' + m.docs_updated.join(', ') + ')');
+  if (m.docs_deleted && m.docs_deleted.length) ops.push('-' + m.docs_deleted.length + ' removed (' + m.docs_deleted.join(', ') + ')');
+  if (m.docs_unchanged && m.docs_unchanged.length) ops.push(m.docs_unchanged.length + ' unchanged (skipped)');
+  return '<div class="delta-banner">'
+    + '<strong>DELTA SYNC (' + esc(m.op.toUpperCase()) + ')</strong> · ' + esc(ops.join(' · ') || 'synced')
+    + '<br>vectors embedded: <strong>' + (m.vectors_embedded ?? 0) + '</strong>'
+    + ' · vectors reused (O(1)): <strong>' + (m.vectors_reused ?? 0) + '</strong>'
+    + ' · stale chunks purged: <strong>' + (m.chunks_purged ?? 0) + '</strong>'
+    + ' · ' + (m.elapsed_ms ?? 0) + 'ms'
+    + '</div>';
+}
+
 function renderReport(ws) {
   if (!ws) return;
   const c = ws.cleaning || {};
   const t = ws.tuning || {};
   const cands = t.candidates || [];
-  let html = '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px">Workspace: ' + esc(ws.name) + '</div>';
+  let html = '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px">Active Workspace: ' + esc(ws.name) + ' <span style="font-family:var(--font-mono);font-weight:400;font-size:11px;color:var(--ink-3)">(' + esc(ws.workspace_id) + ')</span></div>';
+  html += formatMutation(ws.last_mutation);
   html += '<div class="report-grid">'
     + '<div class="stat-box"><b>' + (ws.chunks || 0) + '</b><span>Chunks indexed</span></div>'
     + '<div class="stat-box"><b>' + ((c.exact_duplicates_removed || 0) + (c.near_duplicates_removed || 0)) + '</b><span>Duplicates removed</span></div>'
     + '<div class="stat-box"><b>' + (c.tables_preserved || 0) + '</b><span>Tables preserved</span></div>'
-    + '<div class="stat-box"><b>' + (t.selected_target_tokens || 256) + 't</b><span>Tuned chunk size</span></div>'
+    + '<div class="stat-box"><b>' + (ws.target_tokens || t.selected_target_tokens || 256) + 't</b><span>Chunk budget</span></div>'
     + '</div>';
 
+  const docs = ws.documents || [];
+  html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:12px;margin-bottom:4px">Indexed Documents (' + docs.length + ') — upload same filename to replace, or remove below</div>';
+  if (!docs.length) {
+    html += '<div class="empty" style="padding:16px">Workspace is empty (0 chunks). Drop files above to index.</div>';
+  } else {
+    html += docs.map(d =>
+      '<div class="doc-row">'
+      + '<div style="min-width:0"><div style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis">' + esc(d.name) + '</div>'
+      + '<div class="doc-meta">'
+      + '<span style="color:' + (d.access_level === 'confidential' ? 'var(--danger)' : 'var(--ink-2)') + '">' + esc(d.access_level) + '</span>'
+      + '<span>' + (d.chunks ?? 0) + ' chunks</span>'
+      + '<span>' + d.blocks + ' blocks</span>'
+      + (d.version ? '<span>sha:' + esc(d.version) + '</span>' : '')
+      + '</div></div>'
+      + '<button class="btn-del" type="button" data-del="' + esc(d.name) + '">Remove</button>'
+      + '</div>'
+    ).join('');
+  }
+
   if (cands.length) {
-    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:8px">Auto-tuning sweep (' + (t.probes_generated || 0) + ' synthetic probes · ' + (t.elapsed_ms || 0) + 'ms)</div>';
-    html += '<table class="tune-tbl"><thead><tr><th>Target</th><th>Chunks</th><th>Avg / Max tok</th><th>Recall@5</th><th>MRR</th><th>Status</th></tr></thead><tbody>';
+    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:14px">Auto-tuning sweep (' + (t.probes_generated || 0) + ' synthetic probes · ' + (t.elapsed_ms || 0) + 'ms)</div>';
+    html += '<div style="overflow-x:auto"><table class="tune-tbl"><thead><tr><th>Target</th><th>Chunks</th><th>Avg / Max tok</th><th>Recall@5</th><th>MRR</th><th>Status</th></tr></thead><tbody>';
     for (const row of cands) {
       html += '<tr class="' + (row.selected ? 'win' : '') + '">'
         + '<td>' + row.target_tokens + ' tok</td>'
@@ -554,26 +626,21 @@ function renderReport(ws) {
         + '<td>' + (row.selected ? 'SELECTED' : '—') + '</td>'
         + '</tr>';
     }
-    html += '</tbody></table>';
+    html += '</tbody></table></div>';
   }
 
-  if (ws.documents && ws.documents.length) {
-    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:14px;margin-bottom:4px">Documents (' + ws.documents.length + ')</div>';
-    html += ws.documents.map(d =>
-      '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:11.5px">'
-      + '<span>' + esc(d.name) + '</span>'
-      + '<span style="color:' + (d.access_level === 'confidential' ? 'var(--danger)' : 'var(--ink-3)') + '">' + esc(d.access_level) + ' · ' + d.blocks + ' blocks</span>'
-      + '</div>'
-    ).join('');
-  }
   $('reportSection').innerHTML = html;
+  $('reportSection').querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = () => deleteDocument(btn.dataset.del, btn);
+  });
 }
 
 function setWorkspace(ws) {
   currentWs = ws;
   $('wsName').textContent = ws.name;
+  $('wsDocs').textContent = (ws.documents || []).length;
   $('wsChunks').textContent = ws.chunks;
-  const tok = ws.tuning && ws.tuning.selected_target_tokens ? ws.tuning.selected_target_tokens + ' tok' : '256 tok';
+  const tok = (ws.target_tokens || (ws.tuning && ws.tuning.selected_target_tokens) || 256) + ' tok';
   $('wsTune').textContent = tok;
   renderReport(ws);
 }
@@ -750,22 +817,67 @@ async function runQuery(question) {
 
 async function uploadFiles(fileList) {
   if (!fileList || !fileList.length) return;
-  $('uploadStatus').textContent = 'Parsing, deduplicating, and auto-tuning chunk size…';
+  const isAppend = uploadMode === 'append' && currentWs;
+  $('uploadStatus').textContent = isAppend
+    ? 'Running incremental delta sync (reusing existing vectors, embedding only new/changed chunks)…'
+    : 'Creating fresh workspace, deduplicating & auto-tuning chunk size…';
   const fd = new FormData();
   for (const f of fileList) fd.append('files', f);
-  fd.append('name', fileList.length === 1 ? fileList[0].name : fileList.length + ' Uploaded Docs');
-  fd.append('access_level', 'public');
-  fd.append('auto_tune', 'true');
+  fd.append('access_level', $('uploadAccessSelect').value);
+
   try {
-    const resp = await fetch('/workspaces/upload', { method: 'POST', body: fd });
+    let url = '/workspaces/upload';
+    if (isAppend) {
+      url = '/workspaces/' + encodeURIComponent(currentWs.workspace_id) + '/documents';
+      fd.append('re_tune', 'false');
+    } else {
+      fd.append('name', fileList.length === 1 ? fileList[0].name : fileList.length + ' Uploaded Docs');
+      fd.append('auto_tune', 'true');
+    }
+    const resp = await fetch(url, { method: 'POST', body: fd });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || 'Upload failed');
     setWorkspace(data);
-    $('uploadStatus').textContent = 'Indexed ' + data.chunks + ' chunks (auto-tuned to ' + (data.tuning.selected_target_tokens || 256) + ' tokens). Ready to query!';
-    $('thread').innerHTML = '<div class="empty">Workspace switched to <strong>' + esc(data.name) + '</strong>. Ask any question about your uploaded files.</div>';
-    $('passages').innerHTML = '<div class="empty">Retrieved passages from your uploaded workspace will appear here.</div>';
+    const m = data.last_mutation || {};
+    $('uploadStatus').textContent = 'Synced: ' + (m.vectors_embedded ?? 0) + ' embedded · '
+      + (m.vectors_reused ?? 0) + ' reused · ' + (m.chunks_purged ?? 0) + ' stale purged.';
+    if (!isAppend) {
+      $('thread').innerHTML = '<div class="empty">Fresh workspace <strong>' + esc(data.name) + '</strong> ready (' + data.chunks + ' chunks). Add more files anytime or ask a question.</div>';
+      $('passages').innerHTML = '<div class="empty">Retrieved passages will appear here.</div>';
+    }
   } catch (e) {
     $('uploadStatus').textContent = 'Upload error: ' + e.message;
+  }
+}
+
+async function deleteDocument(docName, btnEl) {
+  if (!currentWs || !docName) return;
+  if (btnEl) btnEl.disabled = true;
+  $('uploadStatus').textContent = 'Removing ' + docName + ' and purging stale vectors…';
+  try {
+    const url = '/workspaces/' + encodeURIComponent(currentWs.workspace_id) + '/documents/' + encodeURIComponent(docName);
+    const resp = await fetch(url, { method: 'DELETE' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Delete failed');
+    setWorkspace(data);
+    const m = data.last_mutation || {};
+    $('uploadStatus').textContent = 'Removed ' + docName + ': ' + (m.chunks_purged ?? 0) + ' stale chunks purged (' + (m.vectors_embedded ?? 0) + ' re-embedded).';
+  } catch (e) {
+    $('uploadStatus').textContent = 'Delete error: ' + e.message;
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+async function resetDemoWorkspace() {
+  $('uploadStatus').textContent = 'Restoring default Meridian enterprise workspace…';
+  try {
+    const resp = await fetch('/workspaces/reset-default', { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Reset failed');
+    setWorkspace(data);
+    $('uploadStatus').textContent = 'Restored default workspace (' + data.chunks + ' chunks).';
+  } catch (e) {
+    $('uploadStatus').textContent = 'Reset error: ' + e.message;
   }
 }
 
@@ -773,14 +885,25 @@ async function uploadFiles(fileList) {
 document.querySelectorAll('.scenario').forEach(btn => {
   btn.onclick = () => runQuery(btn.dataset.q);
 });
-document.querySelectorAll('.seg button').forEach(btn => {
+document.querySelectorAll('#retrievalSeg button').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('.seg button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#retrievalSeg button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     retrievalMode = btn.dataset.mode;
     useRerank = btn.dataset.rerank === '1';
   };
 });
+document.querySelectorAll('#uploadModeSeg button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#uploadModeSeg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    uploadMode = btn.dataset.umode;
+    $('dropzoneTitle').textContent = uploadMode === 'append'
+      ? 'Drop files to add or overwrite in current workspace'
+      : 'Drop files to create a brand-new isolated workspace';
+  };
+});
+$('resetDemoBtn').onclick = resetDemoWorkspace;
 $('askForm').onsubmit = e => { e.preventDefault(); runQuery($('qInput').value); };
 $('openUploadBtn').onclick = () => $('modalBackdrop').classList.add('open');
 $('inspectReportBtn').onclick = () => $('modalBackdrop').classList.add('open');

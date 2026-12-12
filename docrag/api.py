@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -41,13 +41,15 @@ def get_manager() -> WorkspaceManager:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Per-IP sliding-window rate limiter on write/query routes."""
 
-    def __init__(self, app, prefixes: tuple[str, ...] = ("/query", "/workspaces/upload")) -> None:
+    def __init__(self, app, prefixes: tuple[str, ...] = ("/query", "/workspaces")) -> None:
         super().__init__(app)
         self.prefixes = prefixes
         self._hits: dict[str, deque[float]] = defaultdict(deque)
 
     async def dispatch(self, request: Request, call_next):
-        if any(request.url.path.startswith(p) for p in self.prefixes):
+        if request.method in ("POST", "PUT", "DELETE") and any(
+            request.url.path.startswith(p) for p in self.prefixes
+        ):
             limit = get_settings().rate_limit_per_min
             ip = request.client.host if request.client else "local"
             now = time.monotonic()
@@ -215,26 +217,29 @@ def get_workspace(workspace_id: str) -> dict:
     return ws.summary()
 
 
-@app.post("/workspaces/upload")
-async def upload_workspace(
-    files: list[UploadFile] = File(...),
-    name: str = Form(default="Custom Workspace"),
-    access_level: Literal["public", "internal", "confidential", "restricted"] = Form(default="public"),
-    auto_tune: bool = Form(default=True),
-) -> dict:
-    s = get_settings()
+async def _read_upload_payloads(
+    files: list[UploadFile],
+    access_level: str,
+    s: Settings,
+    existing_bytes: int = 0,
+    existing_names: set[str] | None = None,
+) -> list[tuple[str, bytes, str]]:
     if not files:
         raise HTTPException(status_code=400, detail="Upload at least one file.")
-    if len(files) > s.max_files:
-        raise HTTPException(status_code=400, detail=f"Maximum {s.max_files} files per workspace.")
-
-    payloads: list[tuple[str, bytes, str]] = []
-    total_bytes = 0
     max_file_bytes = int(s.max_file_mb * 1024 * 1024)
     max_total_bytes = int(s.max_workspace_mb * 1024 * 1024)
+    names_after = set(existing_names or ())
 
+    payloads: list[tuple[str, bytes, str]] = []
+    total_bytes = existing_bytes
     for uf in files:
-        fname = uf.filename or "document.txt"
+        fname = PurePath(uf.filename or "document.txt").name
+        names_after.add(fname)
+        if len(names_after) > s.max_files:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Maximum {s.max_files} documents per workspace.",
+            )
         data = await uf.read()
         if len(data) > max_file_bytes:
             raise HTTPException(
@@ -245,10 +250,22 @@ async def upload_workspace(
         if total_bytes > max_total_bytes:
             raise HTTPException(
                 status_code=413,
-                detail=f"Workspace upload exceeds limit ({s.max_workspace_mb:.0f} MB).",
+                detail=f"Workspace exceeds size limit ({s.max_workspace_mb:.0f} MB).",
             )
         payloads.append((fname, data, access_level))
+    return payloads
 
+
+@app.post("/workspaces/upload")
+async def upload_workspace(
+    files: list[UploadFile] = File(...),
+    name: str = Form(default="Custom Workspace"),
+    access_level: Literal["public", "internal", "confidential", "restricted"] = Form(default="public"),
+    auto_tune: bool = Form(default=True),
+) -> dict:
+    """Create a brand-new isolated workspace from one or more uploaded files."""
+    s = get_settings()
+    payloads = await _read_upload_payloads(files, access_level, s)
     try:
         ws = get_manager().ingest_files(
             payloads,
@@ -263,6 +280,61 @@ async def upload_workspace(
             status_code=400,
             detail="No extractable text found in the uploaded files.",
         )
+    return ws.summary()
+
+
+@app.post("/workspaces/{workspace_id}/documents")
+async def upsert_workspace_documents(
+    workspace_id: str,
+    files: list[UploadFile] = File(...),
+    access_level: Literal["public", "internal", "confidential", "restricted"] = Form(default="public"),
+    re_tune: bool = Form(default=False),
+) -> dict:
+    """Incrementally add or update (overwrite) documents inside an existing workspace."""
+    s = get_settings()
+    mgr = get_manager()
+    ws = mgr.get(workspace_id)
+    if ws is None:
+        raise HTTPException(status_code=404, detail=f"Workspace '{workspace_id}' not found.")
+
+    incoming_names = {PurePath(uf.filename or "document.txt").name for uf in files}
+    kept_bytes = sum(
+        sd.size_bytes for name, sd in ws.raw_docs.items() if name not in incoming_names
+    )
+    payloads = await _read_upload_payloads(
+        files,
+        access_level,
+        s,
+        existing_bytes=kept_bytes,
+        existing_names=set(ws.raw_docs.keys()),
+    )
+    try:
+        ws = mgr.upsert_documents(workspace_id, payloads, re_tune=re_tune)
+    except UnsupportedFile as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return ws.summary()
+
+
+@app.delete("/workspaces/{workspace_id}/documents/{doc_name}")
+def delete_workspace_document(workspace_id: str, doc_name: str) -> dict:
+    """Remove a document from `workspace_id` and immediately evict its stale chunks/vectors."""
+    mgr = get_manager()
+    try:
+        ws = mgr.delete_document(workspace_id, doc_name)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return ws.summary()
+
+
+@app.post("/workspaces/reset-default")
+def reset_default_workspace() -> dict:
+    """Restore the pre-seeded enterprise demo workspace to its initial 5 documents."""
+    corpus_dir = ROOT / "data" / "corpus"
+    ws = get_manager().seed_default_corpus(corpus_dir, auto_tune=get_settings().auto_tune)
+    if ws is None:
+        raise HTTPException(status_code=500, detail="Default corpus directory missing.")
     return ws.summary()
 
 

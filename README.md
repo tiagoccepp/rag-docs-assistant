@@ -35,13 +35,19 @@ Upload (PDF / DOCX / MD / CSV / HTML / TXT)
    └─ Synthetic corpus probes evaluate 128 / 256 / 384t -> selects best Recall@5 & MRR
   │
   ▼
-4. Hybrid Retrieval + Pre-Retrieval RBAC (docrag/retrieval.py)
+4. Incremental Content-Addressed Delta Sync (docrag/workspaces.py, docrag/retrieval.py)
+   └─ Add File B to File A -> A's chunk vectors reused in O(1) via SHA-256 content hash
+   └─ Edit File B -> unchanged chunks of B reused; ONLY modified chunks embedded; old chunks purged
+   └─ Delete File B -> vectors evicted immediately (<1ms, 0 embeddings) -> zero stale answers
+  │
+  ▼
+5. Hybrid Retrieval + Pre-Retrieval RBAC (docrag/retrieval.py)
    └─ Role filter (viewer / employee / executive / admin) BEFORE scoring
    └─ Dense (BAAI/bge-small-en-v1.5) + Sparse (BM25+) fused via RRF (k=60)
    └─ Neural Cross-Encoder Rerank (Xenova/ms-marco-MiniLM-L-6-v2, sigmoid 0..1)
   │
   ▼
-5. Code-Verified Grounding & Abstention (docrag/grounding.py, docrag/generate.py)
+6. Code-Verified Grounding & Abstention (docrag/grounding.py, docrag/generate.py)
    └─ LLM proposes structured JSON claims: {statement, source, quote}
    └─ Deterministic Python verifier checks:
         [1] exact verbatim substring match -> exact (start, end) char offsets
@@ -113,13 +119,16 @@ The exact same deterministic Python verifier (`docrag/grounding.py`) enforces ve
 - `GET /` — Interactive web UI
 - `GET /health` — Active models, supported formats, and workspace status
 - `GET /metrics` — Live observability (total queries, abstention rate, quotes verified, claims blocked, P50/P95 latency)
-- `POST /workspaces/upload` — Multipart file upload → parse → clean/dedup → auto-tune chunking → index
+- `POST /workspaces/upload` — Create a new isolated workspace from uploaded files (parse → clean/dedup → auto-tune → index)
+- `POST /workspaces/{workspace_id}/documents` — Incrementally add or overwrite documents in an existing workspace (O(1) vector reuse for unchanged chunks, immediate eviction of overwritten chunks)
+- `DELETE /workspaces/{workspace_id}/documents/{doc_name}` — Remove a document, purge its stale vectors in `<1 ms`, and promote any cross-document deduplicated blocks
+- `POST /workspaces/reset-default` — Restore the pre-seeded enterprise demo workspace in 1 click
 - `POST /query` — Query with `workspace_id`, `role`, `retrieval_mode`, `use_rerank`, returning `answer`, `quotes[]` (with exact char `start`/`end`), `passages[]`, and per-stage `trace`
 
 ## Running Tests & Benchmarks
 
 ```bash
-pytest -q                      # 22 unit, RBAC, grounding, and API tests (<1s)
+pytest -q                      # 24 unit, incremental sync, RBAC, grounding, and API tests (~1s)
 python eval/run_benchmarks.py  # Full neural ablation + red-team + RBAC audit
 ```
 

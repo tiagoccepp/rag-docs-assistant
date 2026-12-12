@@ -13,6 +13,7 @@ Design invariants (verified by unit tests):
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 
@@ -48,6 +49,11 @@ class Chunk:
     page: int | None = None
     access_level: str = "public"
     also_in: list[str] = field(default_factory=list)
+
+    @property
+    def content_hash(self) -> str:
+        """Content-addressed SHA-256 of the exact text embedded by the vector model."""
+        return hashlib.sha256(self.text.encode("utf-8")).hexdigest()
 
 
 def _split_prose(text: str, budget: int, overlap_tokens: int) -> list[str]:
