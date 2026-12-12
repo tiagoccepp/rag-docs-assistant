@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>.banner { color: red; }</style>
+  <script>window.INTERNAL_TRACKING_KEY = "TRK-998877-SECRET";</script>
+</head>
+<body>
+  <nav>Home | Pricing | Login | Careers</nav>
+  <main>
+    <h1>Helios API Gateway &amp; Reliability Specification</h1>
+    <p>All write requests support idempotent replay for 48 hours when callers pass the Idempotency-Key HTTP header.</p>
+    <h2>Gateway Fault Codes</h2>
+    <table>
+      <tr><th>Fault Code</th><th>Trigger Condition</th><th>Automated Action / Resolution</th></tr>
+      <tr><td>GW-429-BURST</td><td>Workspace exceeds 600 requests per second</td><td>Returns Retry-After header; request token bucket increase</td></tr>
+      <tr><td>GW-502-UPSTREAM</td><td>8 consecutive issuer processor timeouts</td><td>Opens circuit breaker for 20 seconds and fails over to secondary acquirer</td></tr>
+      <tr><td>GW-401-MTLS</td><td>Mutual TLS client certificate expired</td><td>Rotate certificate with helios-cli cert rotate --zero-downtime</td></tr>
+    </table>
+    <h2>Database Backups</h2>
+    <p> Ledger PostgreSQL clusters take continuous WAL snapshots with a Recovery Point Objective (RPO) of 30 seconds and Recovery Time Objective (RTO) of 12 minutes.</p>
+  </main>
+  <footer>Copyright 2026 Helios FinTech Inc. All rights reserved. Cookie Preferences.</footer>
+</body>
+</html>

@@ -79,15 +79,49 @@ def _numbers(text: str) -> set[str]:
 
 
 def _content_words(text: str) -> set[str]:
-    return {stem(w) for w in _WORD_RE.findall(_norm(text).lower()) if w not in _STOP and len(w) > 1}
+    return {
+        stem(w)
+        for w in _WORD_RE.findall(_norm(text).lower())
+        if w not in _STOP and (len(w) > 1 or w.isdigit())
+    }
 
 
 def question_terms(question: str) -> set[str]:
     return {
         stem(w)
         for w in _WORD_RE.findall(_norm(question).lower())
-        if w not in _STOP and w not in _Q_STOP and len(w) > 1
+        if w not in _STOP and w not in _Q_STOP and (len(w) > 1 or w.isdigit())
     }
+
+
+_MID_ENTITY_RE = re.compile(r"\b[A-Z][A-Za-z0-9-]{2,}\b")
+
+
+def missing_named_entities(question: str, texts: Sequence[str]) -> list[str]:
+    """Return mid-sentence capitalized proper nouns / codes in `question` absent from `texts`.
+
+    Blocks 'Frankenstein' answers where generic words ('support', 'instant', 'settlement')
+    match across chunks while the actual subject entity ('FedNow', 'Solana', 'Azure') is absent.
+    """
+    q_clean = _norm(question).strip()
+    if not q_clean:
+        return []
+    # Strip the very first token of the sentence so sentence-initial capitalization isn't treated as a proper noun
+    parts = q_clean.split(None, 1)
+    if len(parts) < 2:
+        return []
+    tail = parts[1]
+    have = {stem(w) for w in _WORD_RE.findall(_norm(" ".join(texts)).lower())}
+    missing: list[str] = []
+    for raw_ent in _MID_ENTITY_RE.findall(tail):
+        sub_tokens = [w for w in _WORD_RE.findall(raw_ent.lower()) if len(w) > 1 or w.isdigit()]
+        if not sub_tokens:
+            continue
+        if all(t in _STOP or t in _Q_STOP for t in sub_tokens):
+            continue
+        if any(stem(t) not in have for t in sub_tokens if t not in _STOP and t not in _Q_STOP):
+            missing.append(raw_ent)
+    return missing
 
 
 def question_coverage(
@@ -245,14 +279,28 @@ def parse_claims(raw: str) -> list[Claim] | None:
     return out
 
 
+def table_header_text(text: str) -> str:
+    """Return Markdown table header row(s) (lines immediately preceding a |---| separator)."""
+    lines = [ln.strip() for ln in text.splitlines()]
+    headers: list[str] = []
+    for i, s in enumerate(lines):
+        if s.startswith("|") and i + 1 < len(lines) and re.fullmatch(r"[|:\-\s]+", lines[i + 1]):
+            headers.append(s.strip("| ").strip())
+    return " ".join(headers)
+
+
 def candidate_units(text: str) -> list[str]:
-    """Split a passage into verbatim quotable units: sentences, list items, table rows."""
+    """Split a passage into verbatim quotable units: sentences, list items, table data rows."""
     units: list[str] = []
-    for line in text.splitlines():
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
         s = line.strip()
         if not s or s.startswith("#") or re.fullmatch(r"[|:\-\s]+", s):
             continue
         if s.startswith("|"):
+            # Skip table column-header row (line right above |---|---|); only emit factual data rows
+            if i + 1 < len(lines) and re.fullmatch(r"[|:\-\s]+", lines[i + 1].strip()):
+                continue
             units.append(s.strip("| ").strip())
             continue
         if _LIST_PREFIX.match(s):
@@ -283,6 +331,9 @@ def extractive_claims(
     scored: list[tuple[float, int, int, str]] = []
     for pn, p in enumerate(passages, start=1):
         sec_terms = _content_words(getattr(p, "section", ""))
+        hdr_terms = _content_words(table_header_text(p.text))
+        schema_terms = sec_terms | hdr_terms
+        non_schema_q = q_terms - schema_terms
         for idx, unit in enumerate(candidate_units(p.text)):
             if len(unit.split()) < MIN_QUOTE_WORDS:
                 continue
@@ -292,9 +343,13 @@ def extractive_claims(
             direct_hit = sum(w(t) for t in q_terms if t in terms)
             if direct_hit == 0:
                 continue
-            # Small boost if section heading covers remaining query terms
-            sec_bonus = 0.25 * sum(w(t) for t in q_terms if t not in terms and t in sec_terms)
-            # Small boost for top-ranked passage
+            # Schema/header bonus applies only when the row matches entity terms beyond column headers
+            has_entity = (not non_schema_q) or bool(terms & non_schema_q)
+            sec_bonus = (
+                0.45 * sum(w(t) for t in q_terms if t not in terms and t in schema_terms)
+                if has_entity
+                else 0.0
+            )
             rank_bonus = 0.08 / pn
             score = (direct_hit + sec_bonus) / total_w + rank_bonus
             scored.append((score, -pn, -idx, unit))

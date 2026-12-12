@@ -12,10 +12,14 @@ from typing import Callable, Sequence
 
 from docrag.config import Settings
 from docrag.grounding import (
+    _content_words,
     extractive_claims,
+    missing_named_entities,
     parse_claims,
     question_coverage,
+    question_terms,
     render_answer,
+    table_header_text,
     verify_claims,
 )
 from docrag.retrieval import RetrievedPassage
@@ -236,9 +240,25 @@ def generate_answer(
     if not report.verified:
         return _abstain(model.name, "no_claim_passed_verification", rejected, gen_ms, ver_ms)
 
-    evidence = [f"{v.statement} {v.quote} {v.section}" for v in report.verified]
+    q_t = question_terms(query)
+    evidence: list[str] = []
+    for v in report.verified:
+        ev = f"{v.statement} {v.quote} {v.section}"
+        hdr = table_header_text(passages[v.source - 1].text)
+        if hdr:
+            schema_t = _content_words(hdr) | _content_words(v.section)
+            non_hdr_q = q_t - schema_t
+            quote_t = _content_words(f"{v.statement} {v.quote}")
+            if (not non_hdr_q) or (len(non_hdr_q & quote_t) / len(non_hdr_q) >= 0.5):
+                ev = f"{ev} {hdr}"
+        evidence.append(ev)
     if question_coverage(query, evidence, term_weight) < settings.min_question_coverage:
         return _abstain(model.name, "evidence_does_not_address_question", rejected, gen_ms, ver_ms)
+
+    # Named-entity / technical-code gate: every mid-sentence proper noun or code asked about
+    # must actually appear in the verified evidence (or its section/table header).
+    if missing_named_entities(query, evidence):
+        return _abstain(model.name, "unknown_entity_in_question", rejected, gen_ms, ver_ms)
 
     return GeneratedAnswer(
         answer=render_answer(report.verified),

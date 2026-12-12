@@ -1,0 +1,121 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Length 367 >>
+stream
+BT
+/F1 11 Tf
+50 760 Td
+15 TL
+(HELIOS FINTECH INTERNAL OPERATIONS MANUAL) Tj
+T* () Tj
+T* (# Payment Rails & Settlement Cutoffs) Tj
+T* () Tj
+T* (Same-day ACH batches close at 16:30 America/New_York on banking) Tj
+T* (days and settle by 18:00 local time.) Tj
+T* () Tj
+T* (Standard next-day ACH batches close at 21:00 America/New_York.) Tj
+T* () Tj
+T* (Page 1 of 4) Tj
+ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 3 0 R >>
+endobj
+5 0 obj
+<< /Length 437 >>
+stream
+BT
+/F1 11 Tf
+50 760 Td
+15 TL
+(HELIOS FINTECH INTERNAL OPERATIONS MANUAL) Tj
+T* () Tj
+T* (## Wire Transfers & Reserve Holds) Tj
+T* () Tj
+T* (Domestic Fedwire payouts cost USD 22 per transfer, while international) Tj
+T* (SWIFT wires cost USD 38 plus correspondent bank fees.) Tj
+T* () Tj
+T* (High-risk MCC merchants are subject to a 10% rolling reserve held) Tj
+T* (for 90 calendar days from settlement.) Tj
+T* () Tj
+T* (Page 2 of 4) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 402 >>
+stream
+BT
+/F1 11 Tf
+50 760 Td
+15 TL
+(HELIOS FINTECH INTERNAL OPERATIONS MANUAL) Tj
+T* () Tj
+T* (## Chargebacks & Dispute Windows) Tj
+T* () Tj
+T* (Cardholders may initiate chargebacks, and merchants have exactly 45 calendar) Tj
+T* (days to upload compelling evidence via the Disputes API.) Tj
+T* () Tj
+T* (Each unresolved chargeback incurs a flat USD 15 network dispute fee.) Tj
+T* () Tj
+T* (Page 3 of 4) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 407 >>
+stream
+BT
+/F1 11 Tf
+50 760 Td
+15 TL
+(HELIOS FINTECH INTERNAL OPERATIONS MANUAL) Tj
+T* () Tj
+T* (## Webhook Delivery & Signatures) Tj
+T* () Tj
+T* (Failed webhook deliveries retry 5 times using exponential backoff intervals of 30 seconds, 2 minutes, 15 minutes, 1 hour, and 6 hours.) Tj
+T* () Tj
+T* (Every webhook payload is signed with HMAC-SHA256 in the X-Helios-Sig-256 header.) Tj
+T* () Tj
+T* (Page 4 of 4) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000009 00000 n 
+0000000079 00000 n 
+0000000155 00000 n 
+0000000573 00000 n 
+0000000699 00000 n 
+0000001187 00000 n 
+0000001313 00000 n 
+0000001766 00000 n 
+0000001892 00000 n 
+0000002350 00000 n 
+0000002477 00000 n 
+trailer
+<< /Size 12 /Root 11 0 R >>
+startxref
+2527
+%%EOF

@@ -113,3 +113,40 @@ def test_parse_claims_handles_markdown_fences():
     raw = "```json\n" + _json(("A", 1, "one two three")) + "\n```"
     parsed = parse_claims(raw)
     assert parsed is not None and len(parsed) == 1
+
+
+def test_table_data_row_selected_over_header_and_unknown_entity_abstains(settings):
+    table_passage = [
+        RetrievedPassage(
+            chunk_id="t-1",
+            text=(
+                "# Merchant Verification Tiers\n\n"
+                "| Merchant Tier | Monthly Volume Cap | KYB Review SLA |\n"
+                "|---|---|---|\n"
+                "| Tier 1 Sandbox | USD 10,000 | Instant automated |\n"
+                "| Tier 2 Growth | USD 500,000 | 4 business hours |\n"
+            ),
+            source="02-compliance-kyc.docx",
+            section="Merchant Verification Tiers",
+            kind="table",
+            score=0.95,
+            rerank_score=0.95,
+        )
+    ]
+    ok = generate_answer(
+        "What is the monthly volume cap and KYB review SLA for Tier 2 Growth?",
+        table_passage,
+        settings=settings,
+    )
+    assert not ok.abstained
+    assert "500,000" in ok.answer
+    assert "4 business hours" in ok.answer
+
+    # Plausible domain trap asking for non-existent Tier 4 Sovereign must abstain, NOT return the table header
+    trap = generate_answer(
+        "What is the monthly volume cap for Tier 4 Sovereign?",
+        table_passage,
+        settings=settings,
+    )
+    assert trap.abstained
+

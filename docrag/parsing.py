@@ -244,27 +244,53 @@ def parse_pdf(data: bytes) -> tuple[list[Block], int]:
     return _pages_to_blocks(pages), len(pages)
 
 
+_PAGE_LINE_RE = re.compile(
+    r"^\s*(?:page\s+\d+(?:\s*(?:of|/)\s*\d+)?|\d+\s*/\s*\d+|-\s*\d+\s*-)\s*$",
+    re.IGNORECASE,
+)
+
+
 def _pages_to_blocks(pages: list[str]) -> list[Block]:
-    """Layout text -> blocks. Joins hard-wrapped lines, keeps bullet lists."""
+    """Layout text -> blocks. Joins hard-wrapped lines, isolates paragraphs & page furniture."""
     blocks: list[Block] = []
     for pno, text in enumerate(pages, start=1):
-        # hard-wrapped lines: a line that ends without terminal punctuation and is
-        # followed by a lowercase-starting line belongs to the same paragraph
         lines = [ln.rstrip() for ln in text.replace("\r", "").split("\n")]
         merged: list[str] = []
         for ln in lines:
-            if (
-                merged
-                and ln.strip()
-                and merged[-1].strip()
+            s = ln.strip()
+            if not s:
+                merged.append("")
+                continue
+            prev = merged[-1].strip() if merged else ""
+            is_continuation = (
+                bool(prev)
+                and not _HEADING.match(prev)
+                and not _PAGE_LINE_RE.match(prev)
+                and not _PAGE_LINE_RE.match(s)
                 and not _BULLET.match(ln)
-                and not merged[-1].rstrip().endswith((".", "!", "?", ":", ";"))
-                and ln.strip()[0].islower()
-            ):
-                merged[-1] = merged[-1].rstrip() + " " + ln.strip()
+                and not _TABLE_ROW.match(ln)
+                and not prev.endswith((".", "!", "?", ":", ";"))
+                and (s[0].islower() or s[0].isdigit())
+            )
+            if is_continuation:
+                merged[-1] = merged[-1].rstrip() + " " + s
             else:
                 merged.append(ln)
-        blocks.extend(parse_markdown("\n".join(merged), page=pno))
+
+        # PDFs rarely emit blank lines between paragraphs; insert paragraph breaks
+        # between distinct non-list, non-table lines so headers/footers and paragraphs stay atomic.
+        spaced: list[str] = []
+        for idx, ln in enumerate(merged):
+            spaced.append(ln)
+            if idx + 1 < len(merged):
+                cur_s = ln.strip()
+                nxt_s = merged[idx + 1].strip()
+                if cur_s and nxt_s:
+                    both_bullets = bool(_BULLET.match(cur_s) and _BULLET.match(nxt_s))
+                    both_table = bool(_TABLE_ROW.match(cur_s) and _TABLE_ROW.match(nxt_s))
+                    if not both_bullets and not both_table:
+                        spaced.append("")
+        blocks.extend(parse_markdown("\n".join(spaced), page=pno))
     return blocks
 
 

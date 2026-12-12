@@ -128,9 +128,12 @@ The exact same deterministic Python verifier (`docrag/grounding.py`) enforces ve
 ## Running Tests & Benchmarks
 
 ```bash
-pytest -q                      # 24 unit, incremental sync, RBAC, grounding, and API tests (~1s)
-python eval/run_benchmarks.py  # Full neural ablation + red-team + RBAC audit
+pytest -q                                   # 25 unit, incremental sync, RBAC, grounding & API tests (~1s)
+python eval/run_benchmarks.py               # Neural retrieval ablation + red-team + RBAC audit
+python eval/run_synthetic_stress_test.py    # Multi-format (.pdf/.docx/.html/.csv/.md) 50-question 70/30 stress test
 ```
+
+In the 50-question multi-format stress test ([`eval/synthetic_stress_report.json`](eval/synthetic_stress_report.json)), VeriRAG passes **10/10 preprocessing & delta-sync invariants** (cross-format PDF↔MD exact dedup, DOCX↔MD near-dedup, PDF repeated header/page-number removal, HTML `<script>` stripping, 3/3 tables preserved), answers **97.1% (34/35)** of answerable queries with **100% factual accuracy (34/34)** and **100% verbatim quote integrity (43/43)**, refuses **100% (15/15)** of impossible/adversarial queries, and blocks **100% (50/50)** of red-team hallucination attempts.
 
 ## Known Limitations
 

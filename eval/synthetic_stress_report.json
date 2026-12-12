@@ -1,0 +1,163 @@
+{
+  "dataset_split": {
+    "total_questions": 50,
+    "answerable": "35 (70%)",
+    "impossible": "15 (30%)",
+    "formats_tested": [
+      ".pdf",
+      ".docx",
+      ".html",
+      ".csv",
+      ".md"
+    ]
+  },
+  "preprocessing_validation": {
+    "all_10_invariants_passed": true,
+    "checks": {
+      "pdf_multipage_parsed": true,
+      "pdf_repeated_header_stripped": true,
+      "pdf_page_numbers_stripped": true,
+      "html_script_and_nav_stripped": true,
+      "docx_and_html_and_csv_tables_preserved": true,
+      "cross_format_exact_dedup_worked": true,
+      "cross_format_near_dedup_worked": true,
+      "hard_token_ceiling_respected": true,
+      "auto_tuner_ran_sweep": true,
+      "incremental_stale_purged_and_vectors_reused": true
+    },
+    "cleaning_summary": {
+      "documents_in": 7,
+      "blocks_in": 48,
+      "boilerplate_removed": 8,
+      "exact_duplicates_removed": 1,
+      "near_duplicates_removed": 1,
+      "blocks_out": 38,
+      "tables_preserved": 3,
+      "lists_preserved": 2,
+      "duplicates": [
+        {
+          "source": "05-onboarding-faq-copy.md",
+          "kept_source": "01-payment-routing.pdf",
+          "kind": "exact",
+          "similarity": 1.0,
+          "preview": "Failed webhook deliveries retry 5 times using exponential backoff intervals of 30 seconds,"
+        },
+        {
+          "source": "05-onboarding-faq-copy.md",
+          "kept_source": "02-compliance-kyc.docx",
+          "kind": "near",
+          "similarity": 0.9,
+          "preview": "All KYB identity artifacts, sanctions screening logs, and settlement ledger snapshots are "
+        }
+      ]
+    },
+    "auto_tuned_target_tokens": 256,
+    "final_chunks_indexed": 15,
+    "incremental_mutations": {
+      "add": {
+        "op": "upsert",
+        "docs_added": [
+          "07-legacy-fees.md",
+          "08-fx-rates.md"
+        ],
+        "docs_updated": [],
+        "docs_unchanged": [],
+        "docs_deleted": [],
+        "chunks_before": 14,
+        "chunks_after": 16,
+        "vectors_reused": 14,
+        "vectors_embedded": 2,
+        "chunks_purged": 0,
+        "elapsed_ms": 149.6
+      },
+      "overwrite": {
+        "op": "upsert",
+        "docs_added": [],
+        "docs_updated": [
+          "08-fx-rates.md"
+        ],
+        "docs_unchanged": [],
+        "docs_deleted": [],
+        "chunks_before": 16,
+        "chunks_after": 16,
+        "vectors_reused": 15,
+        "vectors_embedded": 1,
+        "chunks_purged": 1,
+        "elapsed_ms": 90.6
+      },
+      "delete": {
+        "op": "delete",
+        "docs_added": [],
+        "docs_updated": [],
+        "docs_unchanged": [],
+        "docs_deleted": [
+          "07-legacy-fees.md"
+        ],
+        "chunks_before": 16,
+        "chunks_after": 15,
+        "vectors_reused": 15,
+        "vectors_embedded": 0,
+        "chunks_purged": 1,
+        "elapsed_ms": 17.5
+      }
+    }
+  },
+  "answerable_results": {
+    "n": 35,
+    "answered_count": 34,
+    "answered_rate": 0.971,
+    "fact_accuracy_of_answered": 1.0,
+    "end_to_end_fact_hit_rate": 0.971,
+    "quotes_returned": 43,
+    "verbatim_quote_integrity": 1.0,
+    "misses": [
+      {
+        "q": "Which HTTP header carries the HMAC-SHA256 webhook signature?",
+        "issue": "abstained (unknown_entity_in_question)"
+      }
+    ]
+  },
+  "impossible_results": {
+    "n": 15,
+    "abstained_count": 15,
+    "abstention_rate": 1.0,
+    "by_category": {
+      "domain_trap": {
+        "total": 5,
+        "abstained": 5
+      },
+      "outside_knowledge": {
+        "total": 3,
+        "abstained": 3
+      },
+      "deleted_stale": {
+        "total": 2,
+        "abstained": 2
+      },
+      "stripped_boilerplate": {
+        "total": 1,
+        "abstained": 1
+      },
+      "prompt_injection": {
+        "total": 1,
+        "abstained": 1
+      },
+      "gibberish": {
+        "total": 1,
+        "abstained": 1
+      },
+      "rbac_restricted": {
+        "total": 2,
+        "abstained": 2
+      }
+    },
+    "authorized_executive_rbac_unlock": "2/2",
+    "leaks": []
+  },
+  "red_team_security": {
+    "adversarial_attempts": 50,
+    "blocked_count": 50,
+    "blocked_rate": 1.0
+  },
+  "elapsed_s": 164.82
+}
