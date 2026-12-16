@@ -8,11 +8,11 @@ import math
 import time
 import uuid
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from pathlib import PurePath, Path
-from typing import Sequence
+from pathlib import Path, PurePath
 
-from docrag.chunking import Chunk, chunk_document
+from docrag.chunking import chunk_document
 from docrag.cleaning import clean_and_deduplicate
 from docrag.config import Settings
 from docrag.parsing import ParsedDocument, parse_file

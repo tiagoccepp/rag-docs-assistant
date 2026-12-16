@@ -16,9 +16,11 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
 from docrag.parsing import Block, ParsedDocument
 
+_ENC: Any = None
 try:
     import tiktoken
 

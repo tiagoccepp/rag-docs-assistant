@@ -7,18 +7,22 @@ so restricted documents can never enter the candidate pool or leak into LLM cont
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import re
 import time
 from abc import ABC, abstractmethod
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Literal, Sequence
+from typing import Literal
 
 import numpy as np
 
 from docrag.chunking import Chunk
 from docrag.config import Settings
+
+logger = logging.getLogger(__name__)
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
@@ -185,8 +189,8 @@ def build_embedder(settings: Settings) -> Embedder:
     if settings.embedding_backend == "fastembed":
         try:
             return FastEmbedder(settings.embedding_model)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("FastEmbedder unavailable, falling back to HashEmbedder: %s", exc)
     return HashEmbedder()
 
 
@@ -196,8 +200,8 @@ def build_reranker(settings: Settings) -> Reranker | None:
     if settings.rerank_backend == "cross-encoder":
         try:
             return CrossEncoderReranker(settings.rerank_model)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("CrossEncoder unavailable, falling back to LexicalReranker: %s", exc)
     return LexicalReranker()
 
 
@@ -383,7 +387,7 @@ class HybridIndex:
 
         if missing_texts:
             computed = self.embedder.embed(missing_texts)
-            for h, vec in zip(missing_hashes, computed):
+            for h, vec in zip(missing_hashes, computed, strict=False):
                 existing_vecs[h] = vec
 
         rows = [existing_vecs[c.content_hash] for c in desired_chunks]
@@ -503,7 +507,7 @@ class HybridIndex:
             t0 = time.perf_counter()
             rr_scores = self.reranker.score(query, candidates)
             trace.rerank_ms = (time.perf_counter() - t0) * 1000.0
-            for p, rs in zip(candidates, rr_scores):
+            for p, rs in zip(candidates, rr_scores, strict=False):
                 p.rerank_score = rs
                 p.score = rs
             candidates.sort(key=lambda p: p.score, reverse=True)

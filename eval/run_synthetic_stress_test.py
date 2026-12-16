@@ -37,7 +37,6 @@ from docrag.generate import BaseLLM, ExtractiveLLM, generate_answer
 from docrag.retrieval import build_embedder, build_reranker
 from docrag.workspaces import WorkspaceManager
 
-
 # --------------------------------------------------------------------------
 # Pure-Python minimal multi-page PDF builder (valid PDF 1.4, readable by pypdf)
 # --------------------------------------------------------------------------

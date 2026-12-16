@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from types import SimpleNamespace
-from typing import Callable, Sequence
 
 from docrag.config import Settings
 from docrag.grounding import (
@@ -24,16 +25,20 @@ from docrag.grounding import (
 )
 from docrag.retrieval import RetrievedPassage
 
+logger = logging.getLogger(__name__)
+
 ABSTENTION_MESSAGE = (
     "I cannot answer this reliably from the provided documents."
 )
 
 SYSTEM_PROMPT = """You are a strict documentation analyst. Use ONLY the numbered context passages.
 Return a single JSON object and nothing else:
-{"claims": [{"statement": "<concise sentence answering the question>", "source": <passage number>, "quote": "<exact verbatim substring copied character-for-character from that passage>"}]}
+{"claims": [{"statement": "<concise answer>", "source": <passage number>,
+  "quote": "<exact verbatim substring copied character-for-character from that passage>"}]}
 
 Rules:
-1. Every claim MUST include a verbatim `quote` copied directly from the cited passage (>= 3 words). Never paraphrase or alter a quote.
+1. Every claim MUST include a verbatim `quote` copied from the cited passage (>= 3 words).
+   Never paraphrase or alter a quote.
 2. Every number, price, SLA, or date in `statement` MUST appear in its own `quote`.
 3. Never use outside knowledge, extrapolate, or guess.
 4. If the passages do not answer the question, return {"claims": []}.
@@ -140,12 +145,14 @@ class OpenAILLM(BaseLLM):
                 continue
             self.name = m
             return (resp.choices[0].message.content or "").strip()
-        assert last is not None
+        if last is None:
+            raise RuntimeError("No candidate models configured")
         raise last
 
 
 def build_llm(settings: Settings) -> BaseLLM:
-    if settings.llm_provider == "openai" and (settings.llm_api_key or "localhost" in settings.llm_base_url or "127.0.0.1" in settings.llm_base_url):
+    is_local = "localhost" in settings.llm_base_url or "127.0.0.1" in settings.llm_base_url
+    if settings.llm_provider == "openai" and (settings.llm_api_key or is_local):
         fallbacks = [m.strip() for m in settings.llm_fallback_models.split(",") if m.strip()]
         try:
             return OpenAILLM(
@@ -157,8 +164,8 @@ def build_llm(settings: Settings) -> BaseLLM:
                 max_tokens=settings.llm_max_tokens,
                 timeout_s=settings.llm_timeout_s,
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Falling back to ExtractiveLLM: %s", exc)
     return ExtractiveLLM()
 
 
@@ -215,10 +222,12 @@ def generate_answer(
         claims = extractive_claims(query, passages, weight=term_weight)
     else:
         raw = model.complete(SYSTEM_PROMPT, prompt).strip()
-        claims = parse_claims(raw)
-        if claims is None:
+        parsed_claims = parse_claims(raw)
+        if parsed_claims is None:
             # Malformed LLM output never reaches the user: safe extractive fallback
             claims = extractive_claims(query, passages, weight=term_weight)
+        else:
+            claims = parsed_claims
     gen_ms = (time.perf_counter() - t0) * 1000.0
 
     if not claims:

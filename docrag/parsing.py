@@ -335,7 +335,10 @@ def parse_docx(data: bytes) -> list[Block]:
                 blocks.append(Block("paragraph", txt))
         elif el in table_by_el:
             flush_list()
-            rows = [[c.text.strip().replace("\n", " ").replace("|", "/") for c in r.cells] for r in table_by_el[el].rows]
+            rows = [
+                [c.text.strip().replace("\n", " ").replace("|", "/") for c in r.cells]
+                for r in table_by_el[el].rows
+            ]
             rows = [r for r in rows if any(r)]
             if rows:
                 width = max(len(r) for r in rows)

@@ -1,8 +1,8 @@
-# VeriRAG — Production Hybrid-Search RAG with Verbatim Quote Verification & RBAC
+# VeriRAG: Hybrid-Search RAG with Verbatim Quote Verification and RBAC
 
-A production-oriented Retrieval-Augmented Generation engine built without framework magic (no LangChain/LlamaIndex). Every answer is backed by **code-verified verbatim quotes** with exact character offsets, **pre-retrieval Role-Based Access Control (RBAC)**, **hybrid dense + BM25 search with cross-encoder reranking**, and an **automatic ingestion pipeline** that cleans duplicates, preserves tables/lists, and auto-tunes chunk size per corpus.
+Retrieval-Augmented Generation service implemented directly on FastAPI, NumPy, and ONNX embeddings. Every answer is backed by code-verified verbatim quotes with exact character offsets, pre-retrieval Role-Based Access Control (RBAC), hybrid dense + BM25 search with cross-encoder reranking, and an incremental ingestion pipeline that cleans duplicates, preserves tables and lists, and tunes chunk size per corpus.
 
-![Python](https://img.shields.io/badge/python-3.12-0F172A) ![FastAPI](https://img.shields.io/badge/FastAPI-2.0-047857) ![Models](https://img.shields.io/badge/ONNX_Local-bge--small_%2B_ms--marco-0F172A) ![License](https://img.shields.io/badge/license-MIT-475569)
+Specifications live in [specs/001-hybrid-rag-and-rbac.md](specs/001-hybrid-rag-and-rbac.md) and [specs/002-verbatim-grounding-and-abstention.md](specs/002-verbatim-grounding-and-abstention.md), with invariants in [docs/constitution.md](docs/constitution.md).
 
 ![VeriRAG Production UI](docs/img/ui.png)
 

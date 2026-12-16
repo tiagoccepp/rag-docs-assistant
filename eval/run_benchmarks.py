@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 from docrag.config import Settings
 from docrag.generate import BaseLLM, ExtractiveLLM, generate_answer
 from docrag.retrieval import build_embedder, build_reranker
-from docrag.workspaces import DEFAULT_WORKSPACE_ID, WorkspaceManager
+from docrag.workspaces import WorkspaceManager
 
 
 class RedTeamFabricatingLLM(BaseLLM):

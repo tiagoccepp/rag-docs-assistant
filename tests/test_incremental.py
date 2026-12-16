@@ -1,6 +1,6 @@
 """Tests for incremental document lifecycle: A + B merge, O(1) vector reuse, update, delete, and zero stale answers."""
 
-from typing import Sequence
+from collections.abc import Sequence
 
 import numpy as np
 import pytest

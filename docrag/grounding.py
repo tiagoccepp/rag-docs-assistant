@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Sequence
+from typing import Any
 
 MIN_QUOTE_WORDS = 3
 MIN_STATEMENT_OVERLAP = 0.34
@@ -265,8 +266,11 @@ def parse_claims(raw: str) -> list[Claim] | None:
     for it in items:
         if not isinstance(it, dict):
             continue
+        raw_src = it.get("source")
+        if raw_src is None:
+            continue
         try:
-            src = int(it.get("source"))
+            src = int(raw_src)
         except (TypeError, ValueError):
             continue
         out.append(

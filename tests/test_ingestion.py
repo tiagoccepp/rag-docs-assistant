@@ -2,7 +2,7 @@
 
 import pytest
 
-from docrag.chunking import chunk_document, count_tokens
+from docrag.chunking import chunk_document
 from docrag.cleaning import clean_and_deduplicate
 from docrag.parsing import Block, ParsedDocument, UnsupportedFile, parse_file
 from docrag.retrieval import HashEmbedder
@@ -11,11 +11,11 @@ from docrag.tuner import auto_tune_chunking
 
 def test_parse_markdown_preserves_headings_lists_and_tables():
     md = (
-        "# Handbook\n\n"
-        "## Plans\n\n"
-        "| Plan | Price |\n|---|---|\n| Team | $18 |\n\n"
-        "- Rule one here\n- Rule two here\n"
-    ).encode("utf-8")
+        b"# Handbook\n\n"
+        b"## Plans\n\n"
+        b"| Plan | Price |\n|---|---|\n| Team | $18 |\n\n"
+        b"- Rule one here\n- Rule two here\n"
+    )
     doc = parse_file("doc.md", md)
     kinds = [b.kind for b in doc.blocks]
     assert kinds == ["heading", "heading", "table", "list"]
@@ -90,12 +90,12 @@ def test_chunking_enforces_hard_token_ceiling_and_repeats_table_headers():
 
 def test_auto_tuner_evaluates_candidates_and_selects_winner():
     md = (
-        "# Ops Guide\n\n"
-        "## Error Codes\n\n"
-        "ERR-PG-503 means the Postgres connection pool is exhausted.\n\n"
-        "## Travel\n\n"
-        "Hotel stays are capped at USD 190 per night in standard cities.\n"
-    ).encode("utf-8")
+        b"# Ops Guide\n\n"
+        b"## Error Codes\n\n"
+        b"ERR-PG-503 means the Postgres connection pool is exhausted.\n\n"
+        b"## Travel\n\n"
+        b"Hotel stays are capped at USD 190 per night in standard cities.\n"
+    )
     doc = parse_file("ops.md", md)
     chunks, report = auto_tune_chunking([doc], embedder=HashEmbedder(dim=128))
     assert chunks

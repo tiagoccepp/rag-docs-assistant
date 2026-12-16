@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install ruff mypy
+      - name: Secret hygiene scan
+        run: python scripts/check_secrets.py
+      - name: Lint with ruff
+        run: ruff check docrag tests eval scripts
+      - name: Type-check with mypy
+        run: mypy docrag
+      - name: Run unit and API tests
+        run: pytest -q

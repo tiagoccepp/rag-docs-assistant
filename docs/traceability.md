@@ -1,0 +1,6 @@
+# Traceability
+
+| Spec | Proven by |
+|---|---|
+| `specs/001-hybrid-rag-and-rbac.md` | `tests/test_ingestion.py`, `tests/test_incremental.py`, `tests/test_retrieval_rbac.py`, `tests/test_api.py` |
+| `specs/002-verbatim-grounding-and-abstention.md` | `tests/test_grounding.py`, `eval/run_benchmarks.py` |
