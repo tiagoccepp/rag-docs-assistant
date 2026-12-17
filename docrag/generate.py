@@ -15,6 +15,7 @@ from docrag.config import Settings
 from docrag.grounding import (
     _content_words,
     extractive_claims,
+    is_overview_query,
     missing_named_entities,
     parse_claims,
     question_coverage,
@@ -100,7 +101,7 @@ def _retryable(exc: BaseException) -> bool:
             code = int(status)
         except (TypeError, ValueError):
             return False
-        return code in (404, 408, 409, 429) or code >= 500
+        return code in (400, 404, 408, 409, 429) or code >= 500
     name = type(exc).__name__.lower()
     return "connect" in name or "timeout" in name or "transport" in name
 
@@ -130,15 +131,18 @@ class OpenAILLM(BaseLLM):
         last: BaseException | None = None
         for m in self.models:
             try:
-                resp = self._client.chat.completions.create(
-                    model=m,
-                    messages=[
+                kwargs: dict[str, object] = {
+                    "model": m,
+                    "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
                     ],
-                    temperature=self.temperature,
-                    max_tokens=self.max_tokens,
-                )
+                    "temperature": self.temperature,
+                    "max_tokens": self.max_tokens,
+                }
+                if m.startswith("openai/gpt-oss"):
+                    kwargs["extra_body"] = {"reasoning_effort": "low"}
+                resp = self._client.chat.completions.create(**kwargs)  # type: ignore[call-overload]
             except Exception as exc:
                 if not _retryable(exc):
                     raise
@@ -211,12 +215,13 @@ def generate_answer(
     if not passages:
         return _abstain(model.name, "no_passages_retrieved")
 
+    overview = is_overview_query(query)
     best_score = max(p.score for p in passages)
     # Handle raw RRF scores (typically 0.01-0.03) when reranking is disabled
     threshold = settings.min_relevance
     if passages[0].rerank_score is None and best_score < 0.1:
         threshold = min(threshold, 0.008)
-    if best_score < threshold:
+    if not overview and best_score < threshold:
         return _abstain(model.name, "retrieval_below_threshold")
 
     t0 = time.perf_counter()
@@ -224,10 +229,14 @@ def generate_answer(
     if isinstance(model, ExtractiveLLM):
         claims = extractive_claims(query, passages, weight=term_weight)
     else:
-        raw = model.complete(SYSTEM_PROMPT, prompt).strip()
-        parsed_claims = parse_claims(raw)
+        try:
+            raw = model.complete(SYSTEM_PROMPT, prompt).strip()
+            parsed_claims = parse_claims(raw)
+        except Exception as exc:
+            logger.warning("LLM completion failed, falling back to ExtractiveLLM: %s", exc)
+            parsed_claims = None
         if parsed_claims is None:
-            # Malformed LLM output never reaches the user: safe extractive fallback
+            # Malformed or unavailable LLM output never reaches the user: safe extractive fallback
             claims = extractive_claims(query, passages, weight=term_weight)
         else:
             claims = parsed_claims
@@ -264,7 +273,7 @@ def generate_answer(
             if (not non_hdr_q) or (len(non_hdr_q & quote_t) / len(non_hdr_q) >= 0.5):
                 ev = f"{ev} {hdr}"
         evidence.append(ev)
-    if question_coverage(query, evidence, term_weight) < settings.min_question_coverage:
+    if not overview and question_coverage(query, evidence, term_weight) < settings.min_question_coverage:
         return _abstain(model.name, "evidence_does_not_address_question", rejected, gen_ms, ver_ms)
 
     # Named-entity / technical-code gate: every mid-sentence proper noun or code asked about

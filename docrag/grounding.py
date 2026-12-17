@@ -320,6 +320,19 @@ def candidate_units(text: str) -> list[str]:
     return units
 
 
+_OVERVIEW_RE = re.compile(
+    r"(?i)\b(?:summarize|summary|overview|main\s+points?|key\s+points?|"
+    r"what\s+(?:is|are)\s+th(?:is|ese)\s+(?:doc|document|policy|file|pdf|page|handbook|guide|contract)|"
+    r"what\s+are\s+the\s+main|tell\s+me\s+about|terms\s+and\s+conditions|resum[ie]|"
+    r"de\s+qu[eé]\s+trata|puntos\s+principales|t[eé]rminos\s+y\s+condiciones)\b"
+)
+
+
+def is_overview_query(query: str) -> bool:
+    """True for broad summary or general-topic questions whose terms may not appear verbatim."""
+    return bool(_OVERVIEW_RE.search(query))
+
+
 def extractive_claims(
     query: str,
     passages: Sequence[Any],
@@ -359,6 +372,14 @@ def extractive_claims(
             scored.append((score, -pn, -idx, unit))
     scored.sort(reverse=True)
     if not scored:
+        if is_overview_query(query):
+            fallback: list[Claim] = []
+            for pn, p in enumerate(passages[:limit], start=1):
+                for unit in candidate_units(p.text):
+                    if len(unit.split()) >= 5:
+                        fallback.append(Claim(statement=unit, source=pn, quote=unit))
+                        break
+            return fallback
         return []
     best = scored[0][0]
     kept = [x for x in scored if x[0] >= max(0.25, best * 0.55)]

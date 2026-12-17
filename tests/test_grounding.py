@@ -150,3 +150,46 @@ def test_table_data_row_selected_over_header_and_unknown_entity_abstains(setting
     )
     assert trap.abstained
 
+
+def test_overview_queries_return_verified_quotes_even_without_literal_overlap(settings):
+    # Broad questions like "tell me about the terms and conditions" or "summarize this document"
+    # share little literal vocabulary with policy text, yet should return grounded key excerpts.
+    low_score_ctx = _ctx(score=0.25)
+    for query in (
+        "tell me about the terms and conditions",
+        "summarize this document",
+        "what is this policy about?",
+    ):
+        g = generate_answer(query, low_score_ctx, settings=settings)
+        assert not g.abstained, f"Expected verified answer for overview query: {query!r}"
+        assert len(g.quotes) >= 1
+        assert g.quotes[0]["quote"] in PASSAGE
+
+
+def test_unanswerable_queries_still_abstain(settings):
+    for query in (
+        "Does Meridian Cloud offer dental insurance?",
+        "What is the refund policy for Mars flights?",
+    ):
+        g = generate_answer(query, _ctx(), settings=settings)
+        assert g.abstained, f"Expected abstention for unanswerable query: {query!r}"
+
+
+def test_llm_provider_error_falls_back_gracefully_to_extractive(settings):
+    class FailingLLM(BaseLLM):
+        name = "failing-test"
+
+        def complete(self, system: str, user: str) -> str:
+            raise RuntimeError("upstream 503 unavailable")
+
+    g = generate_answer(
+        "What is the hotel cap per night?",
+        _ctx(),
+        settings=settings,
+        llm=FailingLLM(),
+    )
+    assert not g.abstained
+    assert "190" in g.answer
+    assert g.quotes and g.quotes[0]["quote"] in PASSAGE
+
+
