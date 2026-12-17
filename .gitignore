@@ -44,3 +44,4 @@ coverage.xml
 eval/report.json
 
 .pytest_tmp/
+.vercel
