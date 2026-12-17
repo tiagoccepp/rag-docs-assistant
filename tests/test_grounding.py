@@ -193,3 +193,16 @@ def test_llm_provider_error_falls_back_gracefully_to_extractive(settings):
     assert g.quotes and g.quotes[0]["quote"] in PASSAGE
 
 
+def test_overly_conservative_llm_on_overview_query_falls_back_to_verified_excerpts(settings):
+    g = generate_answer(
+        "tell me about the terms and conditions",
+        _ctx(score=0.25),
+        settings=settings,
+        llm=ScriptedLLM('{"claims": []}'),
+    )
+    assert not g.abstained
+    assert len(g.quotes) >= 1
+    assert g.quotes[0]["quote"] in PASSAGE
+
+
+
