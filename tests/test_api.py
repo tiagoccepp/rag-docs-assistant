@@ -94,3 +94,15 @@ def test_metrics_endpoint_tracks_queries(client):
     m = client.get("/metrics").json()
     assert m["queries_total"] >= 1
     assert m["latency_ms"]["p95"] >= 0
+
+
+def test_ingest_sample_multiformat_pipeline(client):
+    resp = client.post("/workspaces/ingest-sample")
+    assert resp.status_code == 200
+    ws = resp.json()
+    assert ws["chunks"] > 0
+    names = {d["name"] for d in ws["documents"]}
+    assert any(n.endswith(".pdf") for n in names)
+    assert any(n.endswith(".docx") for n in names)
+    assert any(n.endswith(".csv") for n in names)
+    assert ws["tuning"]["selected_target_tokens"] in {128, 256, 384}

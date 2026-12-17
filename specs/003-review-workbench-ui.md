@@ -15,3 +15,4 @@ Reviewers need to judge retrieval quality, RBAC enforcement, and verbatim quote 
 - **AC-003.4** When a query abstains while `rbac_filtered > 0` under a lower privilege role, the UI offers a 1-click `"Switch to Executive & re-run"` action so reviewers can verify pre-retrieval RBAC live.
 - **AC-003.5** Layout fits desktop (`1440px`) and mobile (`390px`) with zero horizontal scroll, `>= 4.5:1` contrast, `>= 44px` touch targets on mobile, and `prefers-reduced-motion` support.
 - **AC-003.6** The workbench exposes a 1-click "Simulate poisoned doc" toggle and surfaces sanitizer verdicts (`Indirect injection neutralized` / `Sanitizer OK`) and `PII redacted` badges inline in both the answer card and the evidence rail.
+- **AC-003.7** The workspace bar includes a 1-click "Run sample ingestion (PDF + DOCX)" trigger that executes `POST /workspaces/ingest-sample` and opens the live cleaning, deduplication, and chunk auto-tuning report.
