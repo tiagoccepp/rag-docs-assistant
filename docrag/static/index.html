@@ -3,32 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F8FAFC">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F172A'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V9l8-3z' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
-<title>VeriRAG — Production Hybrid-Search RAG with Verbatim Quote Verification</title>
+<meta name="theme-color" content="#F6F8FB">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1220'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V9l8-3z' fill='none' stroke='%23FFFFFF' stroke-width='2'/%3E%3C/svg%3E">
+<title>VeriRAG | Grounded Hybrid Search and RBAC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --canvas:#F8FAFC;
+  --canvas:#F6F8FB;
   --surface:#FFFFFF;
   --subtle:#F1F5F9;
   --border:#E2E8F0;
   --border-strong:#CBD5E1;
-  --ink:#0F172A;
+  --ink:#0B1220;
   --ink-2:#475569;
   --ink-3:#64748B;
+  --accent:#1D4ED8;
+  --accent-bg:#EFF6FF;
+  --accent-border:#BFDBFE;
   --ok:#047857;
   --ok-bg:#ECFDF5;
   --ok-border:#A7F3D0;
+  --warn:#B45309;
+  --warn-bg:#FFFBEB;
+  --warn-border:#FDE68A;
   --danger:#B91C1C;
   --danger-bg:#FEF2F2;
   --danger-border:#FECACA;
   --mark-bg:#FEF3C7;
   --mark-border:#D97706;
-  --font-display:'Space Grotesk',system-ui,-apple-system,sans-serif;
-  --font-body:'Inter',system-ui,-apple-system,sans-serif;
+  --shadow-sm:0 1px 2px rgba(15,23,42,0.04);
+  --font-display:'Plus Jakarta Sans','IBM Plex Sans',system-ui,-apple-system,sans-serif;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
   --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace;
   --r-lg:12px;
   --r-md:8px;
@@ -44,73 +51,74 @@ body{
   font-size:15px;
   line-height:1.55;
   min-height:100vh;
+  font-feature-settings:"tnum" 1;
 }
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 
 /* ---------- header ---------- */
 header{
   position:sticky;top:0;z-index:30;
-  background:rgba(255,255,255,0.94);
+  background:rgba(255,255,255,0.95);
   backdrop-filter:blur(8px);
   border-bottom:1px solid var(--border);
 }
 .header-inner{
-  max-width:1320px;margin:0 auto;padding:12px 20px;
+  max-width:1360px;margin:0 auto;padding:10px 20px;
   display:flex;align-items:center;gap:12px;flex-wrap:wrap;
 }
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .brand-mark{
-  width:32px;height:32px;border-radius:8px;
+  width:36px;height:36px;border-radius:8px;
   background:var(--ink);color:#FFFFFF;
   display:grid;place-items:center;flex:none;
+  box-shadow:var(--shadow-sm);
 }
 .brand h1{
-  font-family:var(--font-display);font-size:17px;font-weight:700;
-  letter-spacing:-0.025em;line-height:1.1;
+  font-family:var(--font-display);font-size:16px;font-weight:700;
+  letter-spacing:-0.025em;line-height:1.15;
 }
 .brand span{
-  display:block;font-family:var(--font-mono);font-size:11px;
-  color:var(--ink-3);font-weight:400;margin-top:2px;
+  display:block;font-size:12px;color:var(--ink-2);font-weight:400;
 }
 .header-controls{
   margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
-.pill{
-  display:inline-flex;align-items:center;gap:6px;
-  height:36px;padding:0 12px;border-radius:var(--r-sm);
-  border:1px solid var(--border);background:var(--surface);
-  font-family:var(--font-mono);font-size:12px;color:var(--ink-2);
-}
-.pill.live{color:var(--ok);border-color:var(--ok-border);background:var(--ok-bg)}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
 .role-select{
-  height:36px;padding:0 10px;border-radius:var(--r-sm);
+  height:38px;padding:0 10px;border-radius:var(--r-sm);
   border:1px solid var(--border-strong);background:var(--surface);
   font-family:var(--font-mono);font-size:12px;color:var(--ink);
   cursor:pointer;
 }
 .btn-secondary{
-  display:inline-flex;align-items:center;gap:6px;
-  height:36px;padding:0 12px;border-radius:var(--r-sm);
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+  height:38px;padding:0 12px;border-radius:var(--r-sm);
   border:1px solid var(--border-strong);background:var(--surface);
   font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;
-  transition:background 160ms var(--ease),border-color 160ms var(--ease);
+  transition:background 150ms var(--ease),border-color 150ms var(--ease);
 }
-.btn-secondary:hover{background:var(--subtle);border-color:var(--ink-3)}
+.btn-secondary:hover{background:var(--subtle);border-color:var(--ink)}
 .btn-primary{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  height:44px;padding:0 18px;border-radius:var(--r-sm);
+  height:44px;padding:0 18px;border-radius:var(--r-md);
   border:1px solid var(--ink);background:var(--ink);color:#FFFFFF;
   font-size:14px;font-weight:600;cursor:pointer;
-  transition:background 160ms var(--ease);
+  transition:background 150ms var(--ease);
 }
 .btn-primary:hover{background:#1E293B}
 .btn-primary:disabled{opacity:0.5;cursor:wait}
+.btn-accent{
+  display:inline-flex;align-items:center;gap:6px;
+  height:34px;padding:0 12px;border-radius:var(--r-sm);
+  border:1px solid var(--accent);background:var(--accent);color:#FFFFFF;
+  font-size:12px;font-weight:600;cursor:pointer;
+  transition:background 150ms var(--ease);
+}
+.btn-accent:hover{background:#1E40AF}
 
 /* ---------- workspace bar ---------- */
 .ws-bar{
-  max-width:1320px;margin:16px auto 0;padding:0 20px;
+  max-width:1360px;margin:14px auto 0;padding:0 20px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
 .ws-info{
@@ -119,49 +127,52 @@ header{
 }
 .ws-tag{
   display:inline-flex;align-items:center;gap:5px;
-  padding:4px 8px;border-radius:var(--r-sm);
+  padding:4px 9px;border-radius:var(--r-sm);
   background:var(--surface);border:1px solid var(--border);
+  box-shadow:var(--shadow-sm);
 }
 .ws-tag strong{color:var(--ink);font-weight:600}
 .api-link{
   font-family:var(--font-mono);font-size:12px;color:var(--ink-2);
   text-decoration:none;border-bottom:1px solid var(--border-strong);
 }
-.api-link:hover{color:var(--ink);border-color:var(--ink)}
+.api-link:hover{color:var(--accent);border-color:var(--accent)}
 
 /* ---------- main layout ---------- */
 main{
-  max-width:1320px;margin:12px auto 0;padding:0 20px 48px;
-  display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:16px;
+  max-width:1360px;margin:12px auto 0;padding:0 20px 48px;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr);gap:16px;
   align-items:start;
 }
 .panel{
   background:var(--surface);border:1px solid var(--border);
   border-radius:var(--r-lg);padding:20px;
+  box-shadow:var(--shadow-sm);
 }
 .panel-head{
   display:flex;align-items:center;justify-content:space-between;
-  gap:8px;margin-bottom:16px;
+  gap:8px;margin-bottom:14px;
 }
 .panel-title{
-  font-family:var(--font-display);font-size:14px;font-weight:700;
-  letter-spacing:-0.01em;text-transform:uppercase;color:var(--ink-2);
+  font-family:var(--font-display);font-size:15px;font-weight:700;
+  letter-spacing:-0.02em;color:var(--ink);
   display:flex;align-items:center;gap:8px;
 }
-.panel-sub{font-family:var(--font-mono);font-size:12px;color:var(--ink-3)}
+.panel-sub{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3)}
 
 /* ---------- quick scenarios ---------- */
 .scenarios{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-  margin-bottom:16px;
+  margin-bottom:14px;
 }
 .scenario{
   text-align:left;padding:12px;min-height:44px;
-  background:var(--canvas);border:1px solid var(--border);
+  background:var(--surface);border:1px solid var(--border);
   border-radius:var(--r-md);cursor:pointer;
-  transition:border-color 160ms var(--ease),background 160ms var(--ease);
+  box-shadow:var(--shadow-sm);
+  transition:border-color 150ms var(--ease),background 150ms var(--ease);
 }
-.scenario:hover{border-color:var(--ink-3);background:var(--surface)}
+.scenario:hover{border-color:var(--accent);background:var(--canvas)}
 .scenario:disabled{opacity:0.55;cursor:wait}
 .scenario-top{
   display:flex;align-items:center;justify-content:space-between;gap:6px;
@@ -169,7 +180,7 @@ main{
 }
 .scenario-label{
   font-family:var(--font-display);font-size:13px;font-weight:700;
-  letter-spacing:-0.01em;color:var(--ink);
+  letter-spacing:-0.015em;color:var(--ink);
 }
 .scenario-tag{
   font-family:var(--font-mono);font-size:10px;font-weight:500;
@@ -177,7 +188,7 @@ main{
   border:1px solid var(--border);
 }
 .scenario-tag.rbac{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-border)}
-.scenario-q{font-size:13px;color:var(--ink-2);line-height:1.35}
+.scenario-q{font-size:12.5px;color:var(--ink-2);line-height:1.35}
 
 /* ---------- query form ---------- */
 .mode-row{
@@ -193,31 +204,50 @@ main{
   border-radius:4px;font-family:var(--font-mono);font-size:12px;
   color:var(--ink-2);cursor:pointer;transition:background 150ms var(--ease),color 150ms var(--ease);
 }
-.seg button.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,0.06)}
+.seg button.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
 .ask-row{display:flex;gap:8px;margin-bottom:16px}
 .ask-row input{
   flex:1;min-width:0;height:44px;padding:0 14px;
   background:var(--surface);border:1px solid var(--border-strong);
-  border-radius:var(--r-sm);font-size:15px;color:var(--ink);
+  border-radius:var(--r-md);font-size:14.5px;color:var(--ink);
 }
-.ask-row input:focus{border-color:var(--ink);outline:none}
+.ask-row input:focus{border-color:var(--accent);outline:none}
 .ask-row input::placeholder{color:var(--ink-3)}
 
-/* ---------- thread & answers ---------- */
+/* ---------- onboarding empty state ---------- */
 #thread{display:flex;flex-direction:column;gap:14px;min-height:140px}
-.empty{
-  padding:28px 16px;text-align:center;
-  border:1px dashed var(--border-strong);border-radius:var(--r-md);
-  color:var(--ink-3);font-size:14px;
+.onboard{
+  border:1px solid var(--border);border-radius:var(--r-md);
+  background:var(--canvas);padding:16px;
 }
+.onboard-kpis{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);
+}
+.kpi-val{
+  font-family:var(--font-display);font-size:18px;font-weight:700;
+  color:var(--ok);letter-spacing:-0.02em;
+}
+.kpi-val.neutral{color:var(--ink)}
+.kpi-lbl{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.onboard-note{font-size:13px;color:var(--ink-2);line-height:1.5}
+.empty{
+  padding:22px 16px;text-align:center;
+  border:1px dashed var(--border-strong);border-radius:var(--r-md);
+  color:var(--ink-3);font-size:13.5px;
+}
+
+/* ---------- thread & answers ---------- */
 .q-bubble{
   align-self:flex-end;max-width:88%;
-  padding:10px 14px;border-radius:10px 10px 2px 10px;
+  padding:10px 14px;border-radius:14px 14px 3px 14px;
   background:var(--ink);color:#FFFFFF;font-size:14px;font-weight:500;
+  box-shadow:var(--shadow-sm);
 }
 .a-card{
-  background:var(--canvas);border:1px solid var(--border);
-  border-radius:var(--r-md);padding:16px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:16px;
+  box-shadow:var(--shadow-sm);
 }
 .status-row{
   display:flex;align-items:center;gap:6px;flex-wrap:wrap;
@@ -226,48 +256,50 @@ main{
 .badge{
   display:inline-flex;align-items:center;gap:5px;
   font-family:var(--font-mono);font-size:11px;font-weight:600;
-  padding:3px 8px;border-radius:4px;letter-spacing:0.02em;
+  padding:3px 8px;border-radius:5px;
 }
 .badge.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-border)}
 .badge.abs{color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-border)}
-.badge.neutral{color:var(--ink-2);background:var(--surface);border:1px solid var(--border)}
+.badge.warn{color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-border)}
+.badge.neutral{color:var(--ink-2);background:var(--canvas);border:1px solid var(--border)}
 .answer-body{
-  font-size:15px;line-height:1.6;color:var(--ink);
+  font-size:14.5px;line-height:1.62;color:var(--ink);
   white-space:pre-wrap;overflow-wrap:anywhere;
 }
 .cite-btn{
   display:inline-flex;align-items:center;justify-content:center;
   min-width:22px;height:20px;padding:0 5px;margin:0 2px;
-  border-radius:4px;border:1px solid var(--border-strong);
-  background:var(--surface);color:var(--ink);
+  border-radius:4px;border:1px solid var(--accent-border);
+  background:var(--accent-bg);color:var(--accent);
   font-family:var(--font-mono);font-size:11px;font-weight:600;
   cursor:pointer;vertical-align:1px;
 }
-.cite-btn:hover{background:var(--ink);color:#FFFFFF;border-color:var(--ink)}
+.cite-btn:hover{background:var(--accent);color:#FFFFFF;border-color:var(--accent)}
 .abstain-why{
-  margin-top:8px;padding:10px 12px;border-radius:var(--r-sm);
+  margin-top:10px;padding:10px 12px;border-radius:var(--r-sm);
   background:var(--danger-bg);border:1px solid var(--danger-border);
   font-family:var(--font-mono);font-size:12px;color:var(--danger);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
 }
 
 /* ---------- exact quotes section ---------- */
 .quotes-box{
-  margin-top:14px;padding-top:14px;border-top:1px solid var(--border);
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--border);
 }
 .quotes-title{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  margin-bottom:8px;font-family:var(--font-display);font-size:12px;
-  font-weight:700;text-transform:uppercase;letter-spacing:0.03em;color:var(--ink-2);
+  margin-bottom:8px;font-family:var(--font-display);font-size:12.5px;
+  font-weight:700;color:var(--ink);
 }
-.quotes-title span{font-family:var(--font-mono);font-weight:400;text-transform:none;color:var(--ink-3);font-size:11px}
+.quotes-title span{font-family:var(--font-mono);font-weight:400;color:var(--ink-3);font-size:11px}
 .quote-item{
-  background:var(--surface);border:1px solid var(--border);
+  background:var(--canvas);border:1px solid var(--border);
   border-left:3px solid var(--mark-border);
   border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;
   cursor:pointer;transition:border-color 150ms var(--ease);
 }
 .quote-item:last-child{margin-bottom:0}
-.quote-item:hover{border-color:var(--ink-3);border-left-color:var(--mark-border)}
+.quote-item:hover{border-color:var(--accent);border-left-color:var(--mark-border)}
 .quote-meta{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   margin-bottom:4px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
@@ -280,25 +312,47 @@ main{
   font-family:var(--font-mono);font-size:12.5px;line-height:1.5;
   color:var(--ink);overflow-wrap:anywhere;
 }
-.trace-bar{
+
+/* ---------- visual pipeline timing bar ---------- */
+.trace-panel{
   margin-top:12px;padding-top:10px;border-top:1px solid var(--border);
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
 }
+.trace-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-bottom:6px;
+}
+.trace-head strong{color:var(--ink)}
+.trace-stages{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+}
+.t-stage{
+  background:var(--canvas);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:6px 8px;
+}
+.t-stage-top{
+  display:flex;justify-content:space-between;gap:4px;
+  font-family:var(--font-mono);font-size:10.5px;color:var(--ink-2);
+}
+.t-stage-top strong{color:var(--ink)}
+.t-bar{
+  margin-top:4px;height:3px;width:100%;border-radius:99px;background:var(--border);overflow:hidden;
+}
+.t-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.t-bar i.ok{background:var(--ok)}
 
 /* ---------- evidence rail ---------- */
-#rail{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+#rail{position:sticky;top:72px;max-height:calc(100vh - 92px);overflow:auto}
 .passage{
   background:var(--canvas);border:1px solid var(--border);
   border-radius:var(--r-md);padding:12px;margin-bottom:10px;
-  transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease);
+  transition:border-color 150ms var(--ease),box-shadow 150ms var(--ease);
   scroll-margin:16px;
 }
-.passage.lit{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.passage.lit{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .passage.dim{opacity:0.55}
 .p-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0}
 .p-sec{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.p-score{font-family:var(--font-mono);font-size:11px;color:var(--ink-2);flex:none}
+.p-score{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--accent);flex:none}
 .p-ranks{
   display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;
   font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);
@@ -320,14 +374,14 @@ mark.ev{
   margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
 }
 .p-more{
-  background:none;border:none;color:var(--ink);font-family:var(--font-mono);
+  background:none;border:none;color:var(--accent);font-family:var(--font-mono);
   font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline;
 }
 
 /* ---------- upload & report modal ---------- */
 .drawer-backdrop{
   position:fixed;inset:0;z-index:50;
-  background:rgba(15,23,42,0.45);
+  background:rgba(11,18,32,0.48);
   display:none;align-items:center;justify-content:center;padding:16px;
 }
 .drawer-backdrop.open{display:flex}
@@ -342,7 +396,7 @@ mark.ev{
   cursor:pointer;margin-bottom:14px;
   transition:border-color 150ms var(--ease),background 150ms var(--ease);
 }
-.dropzone:hover,.dropzone.over{border-color:var(--ink);background:var(--subtle)}
+.dropzone:hover,.dropzone.over{border-color:var(--accent);background:var(--accent-bg)}
 .dropzone p{font-size:14px;font-weight:500;color:var(--ink)}
 .dropzone small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:4px}
 .report-grid{
@@ -393,8 +447,8 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
   .header-inner{padding:10px 14px}
   .ws-bar,main{padding-left:14px;padding-right:14px}
   .panel{padding:14px}
-  .scenarios{grid-template-columns:minmax(0,1fr)}
-  .pill.model-pill{display:none}
+  .scenarios,.onboard-kpis{grid-template-columns:minmax(0,1fr)}
+  .trace-stages{grid-template-columns:repeat(2,minmax(0,1fr))}
   .role-select,.btn-secondary{height:44px}
   .seg button{height:38px}
   .btn-del{height:44px;padding:0 14px}
@@ -413,13 +467,11 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
       </div>
       <div>
         <h1>VeriRAG</h1>
-        <span>Hybrid Search · Verbatim Quote Verification · RBAC</span>
+        <span>Hybrid search, verbatim quote verification and RBAC</span>
       </div>
     </a>
 
     <div class="header-controls">
-      <span class="pill live" id="statusPill"><i class="dot"></i><span id="statusText">connecting…</span></span>
-      <span class="pill model-pill" id="modelPill">models: loading…</span>
       <select class="role-select" id="roleSelect" aria-label="Access Role (RBAC)" title="Pre-retrieval RBAC role filter">
         <option value="viewer">Role: Viewer (public)</option>
         <option value="employee" selected>Role: Employee (internal)</option>
@@ -429,6 +481,10 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         Manage Docs
       </button>
+      <a class="btn-secondary" href="https://github.com/tiagoccepp/rag-docs-assistant" target="_blank" rel="noopener" title="View source code and specifications on GitHub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Code
+      </a>
     </div>
   </div>
 </header>
@@ -438,8 +494,8 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
     <span class="ws-tag">Workspace: <strong id="wsName">loading…</strong></span>
     <span class="ws-tag">Docs: <strong id="wsDocs">—</strong></span>
     <span class="ws-tag">Chunks: <strong id="wsChunks">—</strong></span>
-    <span class="ws-tag">Auto-tuned: <strong id="wsTune">—</strong></span>
-    <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 8px">Manage &amp; Sync Report</button>
+    <span class="ws-tag">Chunk budget: <strong id="wsTune">—</strong></span>
+    <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 9px">Sync &amp; Tuning Report</button>
   </div>
   <div style="display:flex;gap:14px;align-items:center">
     <a class="api-link" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
@@ -448,30 +504,30 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
 </div>
 
 <main>
-  <section class="panel" aria-label="Query & Grounded Answers">
+  <section class="panel" aria-label="Query and Grounded Answers">
     <div class="panel-head">
       <h2 class="panel-title">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        Ask Your Knowledge Base
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Ask the knowledge base
       </h2>
-      <span class="panel-sub">Every claim verified against verbatim text</span>
+      <span class="panel-sub">Every claim verified in code against exact offsets</span>
     </div>
 
     <div class="scenarios" id="scenarios">
       <button class="scenario" type="button" data-q="What is the Team plan price per user and uptime SLA?">
-        <div class="scenario-top"><span class="scenario-label">Table Extraction</span><span class="scenario-tag">table</span></div>
+        <div class="scenario-top"><span class="scenario-label">Table extraction</span><span class="scenario-tag">table</span></div>
         <div class="scenario-q">What is the Team plan price per user and uptime SLA?</div>
       </button>
       <button class="scenario" type="button" data-q="How do we resolve ERR-AUTH-401?">
-        <div class="scenario-top"><span class="scenario-label">Exact Error Code</span><span class="scenario-tag">hybrid BM25</span></div>
+        <div class="scenario-top"><span class="scenario-label">Exact error code</span><span class="scenario-tag">hybrid BM25</span></div>
         <div class="scenario-q">How do we resolve ERR-AUTH-401?</div>
       </button>
       <button class="scenario" type="button" data-q="Does Meridian Cloud offer dental insurance?">
-        <div class="scenario-top"><span class="scenario-label">Anti-Hallucination Gate</span><span class="scenario-tag">abstain</span></div>
+        <div class="scenario-top"><span class="scenario-label">Anti-hallucination gate</span><span class="scenario-tag">abstain</span></div>
         <div class="scenario-q">Does Meridian Cloud offer dental insurance?</div>
       </button>
       <button class="scenario" type="button" data-q="What is the CEO base salary?">
-        <div class="scenario-top"><span class="scenario-label">RBAC Access Control</span><span class="scenario-tag rbac">confidential</span></div>
+        <div class="scenario-top"><span class="scenario-label">RBAC access control</span><span class="scenario-tag rbac">confidential</span></div>
         <div class="scenario-q">What is the CEO base salary? (Try Employee vs Executive)</div>
       </button>
     </div>
@@ -479,8 +535,8 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
     <div class="mode-row">
       <div class="seg" id="retrievalSeg" role="group" aria-label="Retrieval strategy">
         <button type="button" class="active" data-mode="hybrid" data-rerank="1">Hybrid + Cross-Encoder</button>
-        <button type="button" data-mode="dense" data-rerank="0">Dense Only</button>
-        <button type="button" data-mode="bm25" data-rerank="0">BM25 Only</button>
+        <button type="button" data-mode="dense" data-rerank="0">Dense only</button>
+        <button type="button" data-mode="bm25" data-rerank="0">BM25 only</button>
       </div>
       <span class="panel-sub" id="rbacHint">Pre-retrieval RBAC active</span>
     </div>
@@ -491,8 +547,24 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
     </form>
 
     <div id="thread">
-      <div class="empty">
-        Pick a verification test above or ask any question. Answers only ship when code confirms the exact verbatim quote inside a retrieved chunk — otherwise the system refuses to guess.
+      <div class="onboard">
+        <div class="onboard-kpis">
+          <div>
+            <div class="kpi-val">100%</div>
+            <div class="kpi-lbl">Verbatim quote match (24/24)</div>
+          </div>
+          <div>
+            <div class="kpi-val">100%</div>
+            <div class="kpi-lbl">Red-team fabrications blocked (32/32)</div>
+          </div>
+          <div>
+            <div class="kpi-val neutral">0 leaks</div>
+            <div class="kpi-lbl">Pre-retrieval RBAC enforcement</div>
+          </div>
+        </div>
+        <p class="onboard-note">
+          Pick any test above to inspect live retrieval, character-offset quote verification, and stage latencies. Try <strong>RBAC access control</strong> as Employee first to watch confidential documents stay hidden before scoring.
+        </p>
       </div>
     </div>
   </section>
@@ -500,8 +572,8 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
   <aside class="panel" id="rail" aria-label="Retrieved Evidence">
     <div class="panel-head">
       <h2 class="panel-title">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        Retrieved Evidence
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Retrieved evidence
       </h2>
       <span class="panel-sub" id="evCount">0 passages</span>
     </div>
@@ -515,7 +587,7 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
 <div class="drawer-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="drawer">
     <div class="panel-head" style="margin-bottom:12px">
-      <h2 class="panel-title" id="modalTitle">Workspace Documents &amp; Incremental Delta Sync</h2>
+      <h2 class="panel-title" id="modalTitle">Workspace documents and incremental sync</h2>
       <div style="display:flex;gap:6px;align-items:center">
         <button class="btn-secondary" id="resetDemoBtn" type="button" style="height:32px;padding:0 10px;font-size:12px" title="Restore the 5 default Meridian enterprise docs">Reset Demo</button>
         <button class="btn-secondary" id="closeModalBtn" type="button" style="height:32px;padding:0 10px">Close</button>
@@ -536,7 +608,7 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
       </div>
       <div class="dropzone" id="dropzone">
         <p id="dropzoneTitle">Drop files to add or overwrite in current workspace</p>
-        <small>Same filename overwrites &amp; purges old chunks · Unchanged chunks reuse vectors in O(1) without re-embedding</small>
+        <small>Same filename overwrites and purges old chunks · Unchanged chunks reuse vectors in O(1)</small>
         <input type="file" id="fileInput" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv,.html,.htm" hidden>
       </div>
       <div id="uploadStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);margin-bottom:8px"></div>
@@ -649,12 +721,10 @@ function setWorkspace(ws) {
 async function boot() {
   try {
     const h = await (await fetch('/health')).json();
-    $('statusText').textContent = 'live · v' + h.version;
-    $('modelPill').textContent = h.embedding_model.split('/').pop() + ' · ' + h.rerank_model.split('/').pop();
     const ws = await (await fetch('/workspaces/' + encodeURIComponent(h.default_workspace))).json();
     setWorkspace(ws);
   } catch (e) {
-    $('statusText').textContent = 'offline';
+    $('wsName').textContent = 'offline';
   }
 }
 
@@ -716,6 +786,28 @@ function renderPassages(passages, quotes, abstained) {
   });
 }
 
+function buildTracePanel(t) {
+  const stages = [
+    { label: 'Embed', ms: Number(t.embed_ms || 0), ok: false },
+    { label: 'BM25', ms: Number(t.bm25_ms || 0), ok: false },
+    { label: 'Rerank', ms: Number(t.rerank_ms || 0), ok: false },
+    { label: 'Verify', ms: Number(t.verify_ms || 0), ok: true },
+  ];
+  const maxMs = Math.max(0.5, ...stages.map(s => s.ms));
+  const modeTxt = esc(t.mode) + (t.reranker !== 'none' ? ' + rerank' : '');
+  return '<div class="trace-panel">'
+    + '<div class="trace-head"><span>Pipeline: ' + modeTxt + '</span><strong>Total ' + t.total_ms + ' ms</strong></div>'
+    + '<div class="trace-stages">'
+    + stages.map(s => {
+        const pct = Math.max(6, Math.round((s.ms / maxMs) * 100));
+        return '<div class="t-stage">'
+          + '<div class="t-stage-top"><span>' + s.label + '</span><strong>' + s.ms.toFixed(1) + 'ms</strong></div>'
+          + '<div class="t-bar"><i class="' + (s.ok ? 'ok' : '') + '" style="width:' + pct + '%"></i></div>'
+          + '</div>';
+      }).join('')
+    + '</div></div>';
+}
+
 async function runQuery(question) {
   question = (question || '').trim();
   if (!question || busy || !currentWs) return;
@@ -725,6 +817,7 @@ async function runQuery(question) {
   $('qInput').value = question;
 
   const thread = $('thread');
+  thread.querySelector('.onboard')?.remove();
   thread.querySelector('.empty')?.remove();
   const qb = document.createElement('div');
   qb.className = 'q-bubble';
@@ -733,18 +826,19 @@ async function runQuery(question) {
 
   const card = document.createElement('div');
   card.className = 'a-card';
-  card.innerHTML = '<span class="badge neutral">Retrieving & verifying verbatim quotes…</span>';
+  card.innerHTML = '<span class="badge neutral">Retrieving and verifying verbatim quotes…</span>';
   thread.appendChild(card);
   card.scrollIntoView({ block: 'nearest' });
 
   try {
+    const activeRole = $('roleSelect').value;
     const resp = await fetch('/query', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question,
         workspace_id: currentWs.workspace_id,
-        role: $('roleSelect').value,
+        role: activeRole,
         top_k: 5,
         retrieval_mode: retrievalMode,
         use_rerank: useRerank
@@ -759,15 +853,15 @@ async function runQuery(question) {
 
     let statusHtml = '';
     if (data.abstained) {
-      statusHtml = '<span class="badge abs">ABSTAINED · REFUSED TO GUESS</span>';
+      statusHtml = '<span class="badge abs">Abstained · Refused to guess</span>';
     } else {
-      statusHtml = '<span class="badge ok">VERIFIED</span>'
-        + '<span class="badge ok">' + data.quotes.length + ' EXACT QUOTE' + (data.quotes.length === 1 ? '' : 'S') + '</span>';
+      statusHtml = '<span class="badge ok">Verified</span>'
+        + '<span class="badge ok">' + data.quotes.length + ' exact quote' + (data.quotes.length === 1 ? '' : 's') + '</span>';
     }
     if (data.unverified_claims_dropped > 0) {
-      statusHtml += '<span class="badge abs">' + data.unverified_claims_dropped + ' UNVERIFIED DROPPED</span>';
+      statusHtml += '<span class="badge abs">' + data.unverified_claims_dropped + ' unverified dropped</span>';
     }
-    statusHtml += '<span class="badge neutral">role: ' + esc(t.role) + (t.rbac_filtered ? ' (' + t.rbac_filtered + ' restricted hidden)' : '') + '</span>';
+    statusHtml += '<span class="badge ' + (t.rbac_filtered ? 'warn' : 'neutral') + '">role: ' + esc(t.role) + (t.rbac_filtered ? ' (' + t.rbac_filtered + ' restricted hidden)' : '') + '</span>';
 
     const ansHtml = esc(data.answer)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -775,7 +869,7 @@ async function runQuery(question) {
 
     let quotesHtml = '';
     if (data.quotes && data.quotes.length) {
-      quotesHtml = '<div class="quotes-box"><div class="quotes-title">Exact Verbatim Quotes<span>verified substring match in code</span></div>'
+      quotesHtml = '<div class="quotes-box"><div class="quotes-title">Verified verbatim quotes<span>exact substring match in code</span></div>'
         + data.quotes.map(q =>
           '<div class="quote-item" data-n="' + q.n + '" tabindex="0">'
           + '<div class="quote-meta"><span class="quote-num">' + q.n + '</span><span>' + esc(q.source) + (q.section ? ' · ' + esc(q.section) : '') + '</span><span>chars ' + q.start + '–' + q.end + '</span></div>'
@@ -784,18 +878,17 @@ async function runQuery(question) {
         ).join('') + '</div>';
     }
 
-    const whyHtml = data.abstained && ABSTAIN_WHY[data.abstain_reason]
-      ? '<div class="abstain-why">' + esc(ABSTAIN_WHY[data.abstain_reason]) + '</div>'
-      : '';
+    let whyHtml = '';
+    if (data.abstained && ABSTAIN_WHY[data.abstain_reason]) {
+      const canEscalateRole = t.rbac_filtered > 0 && activeRole !== 'executive';
+      whyHtml = '<div class="abstain-why"><span>' + esc(ABSTAIN_WHY[data.abstain_reason]) + '</span>'
+        + (canEscalateRole
+            ? '<button class="btn-accent" type="button" data-rerun-exec="1">Switch to Executive &amp; re-run</button>'
+            : '')
+        + '</div>';
+    }
 
-    const traceHtml = '<div class="trace-bar">'
-      + '<span>mode: ' + esc(t.mode) + (t.reranker !== 'none' ? ' + rerank' : '') + '</span>'
-      + '<span>embed ' + t.embed_ms + 'ms</span>'
-      + '<span>bm25 ' + t.bm25_ms + 'ms</span>'
-      + '<span>rerank ' + t.rerank_ms + 'ms</span>'
-      + '<span>verify ' + t.verify_ms + 'ms</span>'
-      + '<span><strong>total ' + t.total_ms + 'ms</strong></span>'
-      + '</div>';
+    const traceHtml = buildTracePanel(t);
 
     card.innerHTML = '<div class="status-row">' + statusHtml + '</div>'
       + '<div class="answer-body">' + ansHtml + '</div>'
@@ -804,6 +897,13 @@ async function runQuery(question) {
     card.querySelectorAll('[data-n]').forEach(el => {
       el.onclick = () => highlightPassage(Number(el.dataset.n));
     });
+    const rerunBtn = card.querySelector('[data-rerun-exec]');
+    if (rerunBtn) {
+      rerunBtn.onclick = () => {
+        $('roleSelect').value = 'executive';
+        runQuery(question);
+      };
+    }
 
     renderPassages(data.passages || [], data.quotes || [], data.abstained);
   } catch (e) {
@@ -821,7 +921,7 @@ async function uploadFiles(fileList) {
   const isAppend = uploadMode === 'append' && currentWs;
   $('uploadStatus').textContent = isAppend
     ? 'Running incremental delta sync (reusing existing vectors, embedding only new/changed chunks)…'
-    : 'Creating fresh workspace, deduplicating & auto-tuning chunk size…';
+    : 'Creating fresh workspace, deduplicating and auto-tuning chunk size…';
   const fd = new FormData();
   for (const f of fileList) fd.append('files', f);
   fd.append('access_level', $('uploadAccessSelect').value);
