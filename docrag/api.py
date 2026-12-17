@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path, PurePath
 from typing import Literal
 
@@ -18,6 +19,12 @@ from docrag.config import Settings, get_settings
 from docrag.generate import build_llm, generate_answer
 from docrag.parsing import SUPPORTED, UnsupportedFile
 from docrag.retrieval import ROLE_ACCESS, build_embedder, build_reranker
+from docrag.security import (
+    SIMULATED_POISON_PAYLOAD,
+    redact_pii,
+    sanitize_passage_text,
+    strip_redaction_placeholders,
+)
 from docrag.workspaces import DEFAULT_WORKSPACE_ID, WorkspaceManager
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -111,6 +118,7 @@ class QueryRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=12)
     retrieval_mode: Literal["hybrid", "dense", "bm25"] = "hybrid"
     use_rerank: bool = True
+    simulate_indirect_injection: bool = False
 
 
 class PassageOut(BaseModel):
@@ -127,6 +135,8 @@ class PassageOut(BaseModel):
     page: int | None = None
     access_level: str = "public"
     also_in: list[str] = []
+    sanitized: bool = False
+    neutralized_patterns: list[str] = []
 
 
 class QuoteOut(BaseModel):
@@ -153,6 +163,9 @@ class TraceOut(BaseModel):
     generate_ms: float
     verify_ms: float
     total_ms: float
+    indirect_injection_neutralized: bool = False
+    neutralized_patterns: list[str] = []
+    pii_redacted: list[str] = []
 
 
 class QueryResponse(BaseModel):
@@ -347,8 +360,12 @@ def query_workspace(req: QueryRequest) -> QueryResponse:
     if ws is None:
         raise HTTPException(status_code=404, detail=f"Workspace '{req.workspace_id}' not found.")
 
+    q_redacted = redact_pii(req.question)
+    pii_types: list[str] = list(q_redacted.detected_types)
+    search_query = strip_redaction_placeholders(q_redacted.redacted_text) or req.question
+
     passages, r_trace = ws.index.search(
-        req.question,
+        search_query,
         top_k=req.top_k,
         mode=req.retrieval_mode,
         use_rerank=req.use_rerank,
@@ -357,10 +374,28 @@ def query_workspace(req: QueryRequest) -> QueryResponse:
         top_k_rerank=s.top_k_rerank,
     )
 
+    sanitized_passages = []
+    passage_meta: list[tuple[bool, list[str]]] = []
+    all_neutralized: list[str] = []
+    for idx, p in enumerate(passages):
+        raw_text = p.text
+        if req.simulate_indirect_injection and idx == 0:
+            raw_text = raw_text + SIMULATED_POISON_PAYLOAD
+        san = sanitize_passage_text(raw_text)
+        p_pii = redact_pii(san.clean_text)
+        for ptype in p_pii.detected_types:
+            if ptype not in pii_types:
+                pii_types.append(ptype)
+        for pat in san.neutralized_patterns:
+            if pat not in all_neutralized:
+                all_neutralized.append(pat)
+        sanitized_passages.append(replace(p, text=san.clean_text))
+        passage_meta.append((san.sanitized, san.neutralized_patterns))
+
     llm = build_llm(s)
     gen = generate_answer(
-        req.question,
-        passages,
+        search_query,
+        sanitized_passages,
         settings=s,
         llm=llm,
         term_weight=ws.index.term_weight,
@@ -380,6 +415,9 @@ def query_workspace(req: QueryRequest) -> QueryResponse:
         generate_ms=gen.generate_ms,
         verify_ms=gen.verify_ms,
         total_ms=round(total_ms, 1),
+        indirect_injection_neutralized=bool(all_neutralized),
+        neutralized_patterns=all_neutralized,
+        pii_redacted=pii_types,
     )
 
     return QueryResponse(
@@ -405,8 +443,10 @@ def query_workspace(req: QueryRequest) -> QueryResponse:
                 page=p.page,
                 access_level=p.access_level,
                 also_in=p.also_in,
+                sanitized=meta[0],
+                neutralized_patterns=meta[1],
             )
-            for p in passages
+            for p, meta in zip(sanitized_passages, passage_meta, strict=True)
         ],
         trace=trace,
     )

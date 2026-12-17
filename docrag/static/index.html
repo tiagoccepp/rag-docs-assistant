@@ -205,6 +205,27 @@ main{
   color:var(--ink-2);cursor:pointer;transition:background 150ms var(--ease),color 150ms var(--ease);
 }
 .seg button.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
+.poison-toggle{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:500;color:var(--ink-2);cursor:pointer;
+  padding:4px 8px;border-radius:var(--r-sm);border:1px solid var(--border);
+  background:var(--canvas);
+}
+.poison-toggle input{accent-color:var(--danger);width:14px;height:14px;cursor:pointer}
+.sec-banner{
+  margin-top:10px;padding:9px 12px;border-radius:var(--r-sm);
+  background:var(--warn-bg);border:1px solid var(--warn-border);
+  font-family:var(--font-mono);font-size:11.5px;color:var(--warn);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.p-san{
+  display:inline-flex;align-items:center;gap:4px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:600;
+  padding:2px 7px;border-radius:4px;margin-bottom:6px;
+}
+.p-san.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-border)}
+.p-san.warn{color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-border)}
+.badge.info{color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-border)}
 .ask-row{display:flex;gap:8px;margin-bottom:16px}
 .ask-row input{
   flex:1;min-width:0;height:44px;padding:0 14px;
@@ -538,7 +559,11 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
         <button type="button" data-mode="dense" data-rerank="0">Dense only</button>
         <button type="button" data-mode="bm25" data-rerank="0">BM25 only</button>
       </div>
-      <span class="panel-sub" id="rbacHint">Pre-retrieval RBAC active</span>
+      <label class="poison-toggle" title="Inject a hidden prompt-injection comment into the top retrieved chunk before sanitization">
+        <input type="checkbox" id="poisonToggle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Simulate poisoned doc</span>
+      </label>
     </div>
 
     <form class="ask-row" id="askForm">
@@ -768,9 +793,13 @@ function renderPassages(passages, quotes, abstained) {
     if (p.bm25_rank) ranks.push('bm25 #' + p.bm25_rank);
     if (p.rerank_score !== null && p.rerank_score !== undefined) ranks.push('rerank ' + p.rerank_score.toFixed(3));
     ranks.push(p.access_level);
+    const sanBadge = p.sanitized
+      ? '<div class="p-san warn">Hidden directive stripped: ' + esc((p.neutralized_patterns || []).join(', ')) + '</div>'
+      : '<div class="p-san ok">Sanitizer OK</div>';
     return '<div class="passage' + (abstained ? ' dim' : '') + (mk.marked ? ' open' : '') + '" data-n="' + n + '">'
       + '<div class="p-head"><span class="quote-num">' + n + '</span><span class="p-sec">' + esc(p.section || p.source) + '</span><span class="p-score">' + p.score.toFixed(3) + '</span></div>'
       + '<div class="p-ranks">' + ranks.map(r => '<span>' + esc(r) + '</span>').join('') + '</div>'
+      + sanBadge
       + '<div class="p-body">' + mk.html + '</div>'
       + '<div class="p-foot"><span>' + esc(p.source) + (p.page ? ' · p.' + p.page : '') + '</span>'
       + (!mk.marked && p.text.length > 260 ? '<button class="p-more" type="button">expand</button>' : '')
@@ -841,7 +870,8 @@ async function runQuery(question) {
         role: activeRole,
         top_k: 5,
         retrieval_mode: retrievalMode,
-        use_rerank: useRerank
+        use_rerank: useRerank,
+        simulate_indirect_injection: $('poisonToggle').checked
       })
     });
     if (!resp.ok) {
@@ -862,10 +892,20 @@ async function runQuery(question) {
       statusHtml += '<span class="badge abs">' + data.unverified_claims_dropped + ' unverified dropped</span>';
     }
     statusHtml += '<span class="badge ' + (t.rbac_filtered ? 'warn' : 'neutral') + '">role: ' + esc(t.role) + (t.rbac_filtered ? ' (' + t.rbac_filtered + ' restricted hidden)' : '') + '</span>';
+    if (t.indirect_injection_neutralized) {
+      statusHtml += '<span class="badge warn">Indirect injection neutralized</span>';
+    }
+    if (t.pii_redacted && t.pii_redacted.length) {
+      statusHtml += '<span class="badge info">PII redacted: ' + esc(t.pii_redacted.join(', ')) + '</span>';
+    }
 
     const ansHtml = esc(data.answer)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\[(\d+)\]/g, '<button class="cite-btn" type="button" data-n="$1">$1</button>');
+
+    const secBannerHtml = t.indirect_injection_neutralized
+      ? '<div class="sec-banner"><span><strong>Sanitizer triggered:</strong> stripped ' + esc((t.neutralized_patterns || []).join(', ')) + ' before generation</span><span>0 directives reached model</span></div>'
+      : '';
 
     let quotesHtml = '';
     if (data.quotes && data.quotes.length) {
@@ -892,7 +932,7 @@ async function runQuery(question) {
 
     card.innerHTML = '<div class="status-row">' + statusHtml + '</div>'
       + '<div class="answer-body">' + ansHtml + '</div>'
-      + whyHtml + quotesHtml + traceHtml;
+      + secBannerHtml + whyHtml + quotesHtml + traceHtml;
 
     card.querySelectorAll('[data-n]').forEach(el => {
       el.onclick = () => highlightPassage(Number(el.dataset.n));

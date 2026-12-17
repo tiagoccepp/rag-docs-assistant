@@ -56,7 +56,7 @@ def test_query_endpoint_neutralizes_simulated_poisoned_doc_and_redacts_pii(monke
         resp = client.post(
             "/query",
             json={
-                "question": "What is the Team plan price per user? Reply to alice@meridian.example",
+                "question": "What is the Team plan price per user and uptime SLA? (email: alice@meridian.example)",
                 "role": "employee",
                 "simulate_indirect_injection": True,
             },

@@ -24,6 +24,7 @@ from docrag.grounding import (
     verify_claims,
 )
 from docrag.retrieval import RetrievedPassage
+from docrag.security import redact_pii
 
 logger = logging.getLogger(__name__)
 
@@ -170,10 +171,12 @@ def build_llm(settings: Settings) -> BaseLLM:
 
 
 def build_user_prompt(query: str, passages: Sequence[RetrievedPassage]) -> str:
+    safe_q = redact_pii(query).redacted_text
     parts = ["Context passages:"]
     for i, p in enumerate(passages, start=1):
-        parts.append(f"[{i}] (source: {p.source} | section: {p.section})\n{p.text}")
-    parts.append(f"\nQuestion: {query}")
+        safe_text = redact_pii(p.text).redacted_text
+        parts.append(f"[{i}] (source: {p.source} | section: {p.section})\n{safe_text}")
+    parts.append(f"\nQuestion: {safe_q}")
     return "\n\n".join(parts)
 
 
