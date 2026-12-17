@@ -1,5 +1,7 @@
 # VeriRAG: Hybrid-Search RAG with Verbatim Quote Verification and RBAC
 
+Live demo: https://verirag-demo.vercel.app (no login; includes 1-click multi-format PDF/DOCX ingestion, RBAC role switching, and indirect prompt-injection sanitization)
+
 Retrieval-Augmented Generation service implemented directly on FastAPI, NumPy, and ONNX embeddings. Every answer is backed by code-verified verbatim quotes with exact character offsets, pre-retrieval Role-Based Access Control (RBAC), hybrid dense + BM25 search with cross-encoder reranking, and an incremental ingestion pipeline that cleans duplicates, preserves tables and lists, and tunes chunk size per corpus.
 
 Specifications live in [specs/001-hybrid-rag-and-rbac.md](specs/001-hybrid-rag-and-rbac.md) and [specs/002-verbatim-grounding-and-abstention.md](specs/002-verbatim-grounding-and-abstention.md), with invariants in [docs/constitution.md](docs/constitution.md).
