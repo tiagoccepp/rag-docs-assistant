@@ -1,0 +1,2 @@
+# Optional local ONNX neural embeddings & cross-encoder reranker (used by Docker / local CPU)
+fastembed>=0.5

@@ -351,6 +351,28 @@ def reset_default_workspace() -> dict:
     return ws.summary()
 
 
+@app.post("/workspaces/ingest-sample")
+def ingest_sample_bundle() -> dict:
+    """Run full parsing, cleaning, dedup and chunk auto-tuning over the bundled multi-format set."""
+    sample_dir = ROOT / "data" / "synthetic_helios"
+    if not sample_dir.exists():
+        raise HTTPException(status_code=500, detail="Sample multi-format corpus directory missing.")
+    payloads: list[tuple[str, bytes, str]] = []
+    for path in sorted(sample_dir.iterdir()):
+        if not path.is_file():
+            continue
+        level = "confidential" if "board" in path.name.lower() else "public"
+        payloads.append((path.name, path.read_bytes(), level))
+    if not payloads:
+        raise HTTPException(status_code=500, detail="No sample documents found.")
+    ws = get_manager().ingest_files(
+        payloads,
+        name="Helios Payments (PDF + DOCX + HTML + CSV)",
+        auto_tune=True,
+    )
+    return ws.summary()
+
+
 @app.post("/query", response_model=QueryResponse)
 def query_workspace(req: QueryRequest) -> QueryResponse:
     t_total = time.perf_counter()

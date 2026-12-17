@@ -517,6 +517,7 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
     <span class="ws-tag">Chunks: <strong id="wsChunks">—</strong></span>
     <span class="ws-tag">Chunk budget: <strong id="wsTune">—</strong></span>
     <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 9px">Sync &amp; Tuning Report</button>
+    <button class="btn-accent" id="sampleIngestBtn" type="button" style="height:28px;font-size:11.5px;padding:0 10px" title="Run full parsing, dedup, table extraction and chunk auto-tuning over bundled PDF, DOCX, HTML, CSV and MD files">Run sample ingestion (PDF + DOCX)</button>
   </div>
   <div style="display:flex;gap:14px;align-items:center">
     <a class="api-link" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
@@ -1044,7 +1045,33 @@ document.querySelectorAll('#uploadModeSeg button').forEach(btn => {
       : 'Drop files to create a brand-new isolated workspace';
   };
 });
+async function runSampleIngestion() {
+  const btn = $('sampleIngestBtn');
+  if (btn) btn.disabled = true;
+  $('uploadStatus').textContent = 'Running full pipeline: parsing PDF/DOCX/HTML/CSV/MD, deduplicating & auto-tuning 128/256/384t…';
+  $('modalBackdrop').classList.add('open');
+  try {
+    const resp = await fetch('/workspaces/ingest-sample', { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Sample ingestion failed');
+    setWorkspace(data);
+    const c = data.cleaning || {};
+    const t = data.tuning || {};
+    $('uploadStatus').textContent = 'Processed ' + (data.documents || []).length + ' multi-format files -> '
+      + data.chunks + ' chunks (' + ((c.exact_duplicates_removed || 0) + (c.near_duplicates_removed || 0))
+      + ' duplicates stripped, ' + (c.tables_preserved || 0) + ' tables preserved, winner '
+      + (t.selected_target_tokens || data.target_tokens || 256) + 't).';
+    $('thread').innerHTML = '<div class="empty">Multi-format workspace <strong>' + esc(data.name) + '</strong> indexed (' + data.chunks + ' chunks). Close this report to query the new PDF, DOCX, HTML and CSV documents, or click Reset Demo anytime.</div>';
+    $('passages').innerHTML = '<div class="empty">Retrieved passages from the ingested workspace will appear here.</div>';
+  } catch (e) {
+    $('uploadStatus').textContent = 'Sample ingestion error: ' + e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 $('resetDemoBtn').onclick = resetDemoWorkspace;
+$('sampleIngestBtn').onclick = runSampleIngestion;
 $('askForm').onsubmit = e => { e.preventDefault(); runQuery($('qInput').value); };
 $('openUploadBtn').onclick = () => $('modalBackdrop').classList.add('open');
 $('inspectReportBtn').onclick = () => $('modalBackdrop').classList.add('open');

@@ -4,8 +4,8 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-onnx.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-onnx.txt
 
 COPY docrag ./docrag
 COPY data ./data
