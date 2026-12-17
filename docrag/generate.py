@@ -39,9 +39,9 @@ Return a single JSON object and nothing else:
   "quote": "<exact verbatim substring copied character-for-character from that passage>"}]}
 
 Rules:
-1. Every claim MUST include a verbatim `quote` copied from the cited passage (>= 3 words).
-   Never paraphrase or alter a quote.
-2. Every number, price, SLA, or date in `statement` MUST appear in its own `quote`.
+1. Every claim MUST include a verbatim `quote` copied character-for-character from the cited passage (>= 3 words).
+   Never paraphrase, clean up, or alter a quote. For Markdown tables, copy the exact raw table row including `|` pipes.
+2. Every number, price, SLA, code, or date in `statement` MUST appear in its own `quote`.
 3. Never use outside knowledge, extrapolate, or guess.
 4. If the passages do not answer a specific factual question, return {"claims": []}.
 5. For broad overview, summary, or general policy/terms questions (e.g. "summarize this document",
