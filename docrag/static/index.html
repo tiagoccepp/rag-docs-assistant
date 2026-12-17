@@ -34,11 +34,12 @@
   --mark-bg:#FEF3C7;
   --mark-border:#D97706;
   --shadow-sm:0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md:0 6px 20px rgba(15,23,42,0.06);
   --font-display:'Plus Jakarta Sans','IBM Plex Sans',system-ui,-apple-system,sans-serif;
   --font-body:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
   --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace;
-  --r-lg:12px;
-  --r-md:8px;
+  --r-lg:14px;
+  --r-md:10px;
   --r-sm:6px;
   --ease:cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -55,6 +56,7 @@ body{
 }
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.hidden{display:none!important}
 
 /* ---------- header ---------- */
 header{
@@ -69,37 +71,34 @@ header{
 }
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .brand-mark{
-  width:36px;height:36px;border-radius:8px;
+  width:34px;height:34px;border-radius:8px;
   background:var(--ink);color:#FFFFFF;
   display:grid;place-items:center;flex:none;
-  box-shadow:var(--shadow-sm);
 }
 .brand h1{
   font-family:var(--font-display);font-size:16px;font-weight:700;
   letter-spacing:-0.025em;line-height:1.15;
 }
-.brand span{
-  display:block;font-size:12px;color:var(--ink-2);font-weight:400;
-}
+.brand span{display:block;font-size:12px;color:var(--ink-2)}
 .header-controls{
   margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
 .role-select{
-  height:38px;padding:0 10px;border-radius:var(--r-sm);
+  height:36px;padding:0 10px;border-radius:var(--r-sm);
   border:1px solid var(--border-strong);background:var(--surface);
   font-family:var(--font-mono);font-size:12px;color:var(--ink);
   cursor:pointer;
 }
 .btn-secondary{
   display:inline-flex;align-items:center;gap:6px;text-decoration:none;
-  height:38px;padding:0 12px;border-radius:var(--r-sm);
+  height:36px;padding:0 12px;border-radius:var(--r-sm);
   border:1px solid var(--border-strong);background:var(--surface);
   font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;
   transition:background 150ms var(--ease),border-color 150ms var(--ease);
 }
 .btn-secondary:hover{background:var(--subtle);border-color:var(--ink)}
 .btn-primary{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
   height:44px;padding:0 18px;border-radius:var(--r-md);
   border:1px solid var(--ink);background:var(--ink);color:#FFFFFF;
   font-size:14px;font-weight:600;cursor:pointer;
@@ -108,18 +107,135 @@ header{
 .btn-primary:hover{background:#1E293B}
 .btn-primary:disabled{opacity:0.5;cursor:wait}
 .btn-accent{
-  display:inline-flex;align-items:center;gap:6px;
-  height:34px;padding:0 12px;border-radius:var(--r-sm);
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:42px;padding:0 16px;border-radius:var(--r-md);
   border:1px solid var(--accent);background:var(--accent);color:#FFFFFF;
-  font-size:12px;font-weight:600;cursor:pointer;
+  font-size:13.5px;font-weight:600;cursor:pointer;
   transition:background 150ms var(--ease);
 }
 .btn-accent:hover{background:#1E40AF}
+.btn-accent:disabled{opacity:0.55;cursor:wait}
 
-/* ---------- workspace bar ---------- */
+/* ---------- STEP 1: LANDING / UPLOAD STAGE ---------- */
+.stage-upload{
+  max-width:720px;margin:40px auto 56px;padding:0 20px;
+}
+.hero-title{
+  font-family:var(--font-display);font-size:30px;font-weight:700;
+  letter-spacing:-0.03em;line-height:1.15;color:var(--ink);
+  text-align:center;
+}
+.hero-sub{
+  margin:10px auto 0;max-width:56ch;text-align:center;
+  font-size:15px;color:var(--ink-2);line-height:1.55;
+}
+.upload-card{
+  margin-top:24px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:24px;box-shadow:var(--shadow-md);
+}
+.hero-dropzone{
+  border:2px dashed var(--border-strong);border-radius:var(--r-md);
+  padding:36px 20px;text-align:center;background:var(--canvas);
+  cursor:pointer;transition:border-color 160ms var(--ease),background 160ms var(--ease);
+}
+.hero-dropzone:hover,.hero-dropzone.over{
+  border-color:var(--accent);background:var(--accent-bg);
+}
+.drop-icon{
+  width:46px;height:46px;margin:0 auto 12px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--border);
+  display:grid;place-items:center;color:var(--accent);
+  box-shadow:var(--shadow-sm);
+}
+.hero-dropzone h2{
+  font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--ink);
+}
+.hero-dropzone p{
+  margin-top:4px;font-size:13.5px;color:var(--ink-2);
+}
+.format-pills{
+  margin-top:12px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;
+}
+.format-pills span{
+  font-family:var(--font-mono);font-size:11px;color:var(--ink-2);
+  background:var(--surface);border:1px solid var(--border);
+  padding:2px 8px;border-radius:5px;
+}
+.upload-options{
+  margin-top:14px;display:flex;align-items:center;justify-content:space-between;
+  gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);
+}
+.divider-row{
+  display:flex;align-items:center;gap:12px;margin:20px 0 16px;
+  font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3);
+}
+.divider-row::before,.divider-row::after{
+  content:"";flex:1;height:1px;background:var(--border);
+}
+.sample-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+.sample-card{
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+  padding:14px;border-radius:var(--r-md);border:1px solid var(--border);
+  background:var(--canvas);text-align:left;cursor:pointer;
+  transition:border-color 150ms var(--ease),background 150ms var(--ease);
+}
+.sample-card.primary{
+  border-color:var(--accent-border);background:var(--accent-bg);
+}
+.sample-card:hover{border-color:var(--accent);background:var(--surface)}
+.sample-card:disabled{opacity:0.55;cursor:wait}
+.sample-card strong{
+  font-family:var(--font-display);font-size:13.5px;font-weight:700;color:var(--ink);
+}
+.sample-card span{font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.sample-card em{
+  font-style:normal;font-family:var(--font-mono);font-size:11px;
+  color:var(--accent);font-weight:600;margin-top:2px;
+}
+.ingest-progress{
+  margin-top:16px;padding:14px 16px;border-radius:var(--r-md);
+  background:var(--canvas);border:1px solid var(--accent-border);
+}
+.ingest-progress.err{
+  background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger);
+  font-family:var(--font-mono);font-size:12px;
+}
+.pipe-steps{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px;
+}
+.pipe-step{
+  padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--border);
+  background:var(--surface);font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
+  transition:border-color 180ms var(--ease),color 180ms var(--ease),background 180ms var(--ease);
+}
+.pipe-step.active{border-color:var(--accent);color:var(--accent);background:var(--accent-bg);font-weight:600}
+.pipe-step.done{border-color:var(--ok-border);color:var(--ok);background:var(--ok-bg);font-weight:600}
+.quick-chips{
+  display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;
+}
+.q-chip{
+  padding:5px 10px;border-radius:999px;border:1px solid var(--border-strong);
+  background:var(--surface);font-size:12px;color:var(--ink-2);cursor:pointer;
+  transition:border-color 150ms var(--ease),color 150ms var(--ease),background 150ms var(--ease);
+}
+.q-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.trust-strip{
+  margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:14px 16px;box-shadow:var(--shadow-sm);
+}
+.trust-strip b{
+  display:block;font-family:var(--font-display);font-size:16px;color:var(--ok);
+}
+.trust-strip b.dark{color:var(--ink)}
+.trust-strip span{font-size:12px;color:var(--ink-2)}
+
+/* ---------- STEP 2: WORKSPACE / CHAT STAGE ---------- */
 .ws-bar{
   max-width:1360px;margin:14px auto 0;padding:0 20px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
 }
 .ws-info{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -132,26 +248,19 @@ header{
   box-shadow:var(--shadow-sm);
 }
 .ws-tag strong{color:var(--ink);font-weight:600}
-.api-link{
-  font-family:var(--font-mono);font-size:12px;color:var(--ink-2);
-  text-decoration:none;border-bottom:1px solid var(--border-strong);
-}
-.api-link:hover{color:var(--accent);border-color:var(--accent)}
-
-/* ---------- main layout ---------- */
-main{
+main.workspace-grid{
   max-width:1360px;margin:12px auto 0;padding:0 20px 48px;
   display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,0.85fr);gap:16px;
   align-items:start;
 }
 .panel{
   background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r-lg);padding:20px;
+  border-radius:var(--r-lg);padding:18px 20px;
   box-shadow:var(--shadow-sm);
 }
 .panel-head{
   display:flex;align-items:center;justify-content:space-between;
-  gap:8px;margin-bottom:14px;
+  gap:8px;margin-bottom:12px;
 }
 .panel-title{
   font-family:var(--font-display);font-size:15px;font-weight:700;
@@ -159,38 +268,46 @@ main{
   display:flex;align-items:center;gap:8px;
 }
 .panel-sub{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3)}
+.ingest-summary{
+  margin-bottom:12px;padding:10px 12px;border-radius:var(--r-md);
+  background:var(--ok-bg);border:1px solid var(--ok-border);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  font-family:var(--font-mono);font-size:11.5px;color:var(--ok);
+}
+.ingest-summary button{
+  background:var(--surface);border:1px solid var(--ok-border);color:var(--ok);
+  border-radius:5px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;
+}
+.ingest-summary button:hover{background:#D1FAE5}
 
-/* ---------- quick scenarios ---------- */
+/* ---------- quick suggested questions ---------- */
 .scenarios{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
-  margin-bottom:14px;
+  margin-bottom:12px;
 }
 .scenario{
-  text-align:left;padding:12px;min-height:44px;
-  background:var(--surface);border:1px solid var(--border);
+  text-align:left;padding:11px 12px;min-height:44px;
+  background:var(--canvas);border:1px solid var(--border);
   border-radius:var(--r-md);cursor:pointer;
-  box-shadow:var(--shadow-sm);
   transition:border-color 150ms var(--ease),background 150ms var(--ease);
 }
-.scenario:hover{border-color:var(--accent);background:var(--canvas)}
+.scenario:hover{border-color:var(--accent);background:var(--surface)}
 .scenario:disabled{opacity:0.55;cursor:wait}
 .scenario-top{
-  display:flex;align-items:center;justify-content:space-between;gap:6px;
-  margin-bottom:4px;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;
 }
 .scenario-label{
-  font-family:var(--font-display);font-size:13px;font-weight:700;
-  letter-spacing:-0.015em;color:var(--ink);
+  font-family:var(--font-display);font-size:12.5px;font-weight:700;color:var(--ink);
 }
 .scenario-tag{
   font-family:var(--font-mono);font-size:10px;font-weight:500;
-  padding:2px 6px;border-radius:4px;background:var(--subtle);color:var(--ink-2);
+  padding:2px 6px;border-radius:4px;background:var(--surface);color:var(--ink-2);
   border:1px solid var(--border);
 }
 .scenario-tag.rbac{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-border)}
 .scenario-q{font-size:12.5px;color:var(--ink-2);line-height:1.35}
 
-/* ---------- query form ---------- */
+/* ---------- controls & input ---------- */
 .mode-row{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   flex-wrap:wrap;margin-bottom:10px;
@@ -200,9 +317,9 @@ main{
   border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;
 }
 .seg button{
-  height:32px;padding:0 10px;border:none;background:transparent;
-  border-radius:4px;font-family:var(--font-mono);font-size:12px;
-  color:var(--ink-2);cursor:pointer;transition:background 150ms var(--ease),color 150ms var(--ease);
+  height:30px;padding:0 10px;border:none;background:transparent;
+  border-radius:4px;font-family:var(--font-mono);font-size:11.5px;
+  color:var(--ink-2);cursor:pointer;
 }
 .seg button.active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
 .poison-toggle{
@@ -212,21 +329,7 @@ main{
   background:var(--canvas);
 }
 .poison-toggle input{accent-color:var(--danger);width:14px;height:14px;cursor:pointer}
-.sec-banner{
-  margin-top:10px;padding:9px 12px;border-radius:var(--r-sm);
-  background:var(--warn-bg);border:1px solid var(--warn-border);
-  font-family:var(--font-mono);font-size:11.5px;color:var(--warn);
-  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
-}
-.p-san{
-  display:inline-flex;align-items:center;gap:4px;
-  font-family:var(--font-mono);font-size:10.5px;font-weight:600;
-  padding:2px 7px;border-radius:4px;margin-bottom:6px;
-}
-.p-san.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-border)}
-.p-san.warn{color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-border)}
-.badge.info{color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-border)}
-.ask-row{display:flex;gap:8px;margin-bottom:16px}
+.ask-row{display:flex;gap:8px;margin-bottom:14px}
 .ask-row input{
   flex:1;min-width:0;height:44px;padding:0 14px;
   background:var(--surface);border:1px solid var(--border-strong);
@@ -235,45 +338,23 @@ main{
 .ask-row input:focus{border-color:var(--accent);outline:none}
 .ask-row input::placeholder{color:var(--ink-3)}
 
-/* ---------- onboarding empty state ---------- */
-#thread{display:flex;flex-direction:column;gap:14px;min-height:140px}
-.onboard{
-  border:1px solid var(--border);border-radius:var(--r-md);
-  background:var(--canvas);padding:16px;
-}
-.onboard-kpis{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
-  margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);
-}
-.kpi-val{
-  font-family:var(--font-display);font-size:18px;font-weight:700;
-  color:var(--ok);letter-spacing:-0.02em;
-}
-.kpi-val.neutral{color:var(--ink)}
-.kpi-lbl{font-size:11.5px;color:var(--ink-2);margin-top:2px}
-.onboard-note{font-size:13px;color:var(--ink-2);line-height:1.5}
+/* ---------- thread & answers ---------- */
+#thread{display:flex;flex-direction:column;gap:14px;min-height:110px}
 .empty{
-  padding:22px 16px;text-align:center;
+  padding:20px 16px;text-align:center;
   border:1px dashed var(--border-strong);border-radius:var(--r-md);
   color:var(--ink-3);font-size:13.5px;
 }
-
-/* ---------- thread & answers ---------- */
 .q-bubble{
   align-self:flex-end;max-width:88%;
   padding:10px 14px;border-radius:14px 14px 3px 14px;
   background:var(--ink);color:#FFFFFF;font-size:14px;font-weight:500;
-  box-shadow:var(--shadow-sm);
 }
 .a-card{
   background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r-lg);padding:16px;
-  box-shadow:var(--shadow-sm);
+  border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow-sm);
 }
-.status-row{
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-  margin-bottom:12px;
-}
+.status-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .badge{
   display:inline-flex;align-items:center;gap:5px;
   font-family:var(--font-mono);font-size:11px;font-weight:600;
@@ -282,11 +363,9 @@ main{
 .badge.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-border)}
 .badge.abs{color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-border)}
 .badge.warn{color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-border)}
+.badge.info{color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-border)}
 .badge.neutral{color:var(--ink-2);background:var(--canvas);border:1px solid var(--border)}
-.answer-body{
-  font-size:14.5px;line-height:1.62;color:var(--ink);
-  white-space:pre-wrap;overflow-wrap:anywhere;
-}
+.answer-body{font-size:14.5px;line-height:1.62;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .cite-btn{
   display:inline-flex;align-items:center;justify-content:center;
   min-width:22px;height:20px;padding:0 5px;margin:0 2px;
@@ -296,113 +375,83 @@ main{
   cursor:pointer;vertical-align:1px;
 }
 .cite-btn:hover{background:var(--accent);color:#FFFFFF;border-color:var(--accent)}
+.sec-banner{
+  margin-top:10px;padding:9px 12px;border-radius:var(--r-sm);
+  background:var(--warn-bg);border:1px solid var(--warn-border);
+  font-family:var(--font-mono);font-size:11.5px;color:var(--warn);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
 .abstain-why{
   margin-top:10px;padding:10px 12px;border-radius:var(--r-sm);
   background:var(--danger-bg);border:1px solid var(--danger-border);
   font-family:var(--font-mono);font-size:12px;color:var(--danger);
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
 }
-
-/* ---------- exact quotes section ---------- */
-.quotes-box{
-  margin-top:14px;padding-top:12px;border-top:1px solid var(--border);
-}
+.quotes-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 .quotes-title{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  margin-bottom:8px;font-family:var(--font-display);font-size:12.5px;
-  font-weight:700;color:var(--ink);
+  margin-bottom:8px;font-family:var(--font-display);font-size:12.5px;font-weight:700;color:var(--ink);
 }
 .quotes-title span{font-family:var(--font-mono);font-weight:400;color:var(--ink-3);font-size:11px}
 .quote-item{
   background:var(--canvas);border:1px solid var(--border);
   border-left:3px solid var(--mark-border);
-  border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;
-  cursor:pointer;transition:border-color 150ms var(--ease);
+  border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;cursor:pointer;
 }
 .quote-item:last-child{margin-bottom:0}
 .quote-item:hover{border-color:var(--accent);border-left-color:var(--mark-border)}
-.quote-meta{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  margin-bottom:4px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
-}
+.quote-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3)}
 .quote-num{
   display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;
   border-radius:4px;background:var(--ink);color:#FFFFFF;font-weight:600;
 }
-.quote-text{
-  font-family:var(--font-mono);font-size:12.5px;line-height:1.5;
-  color:var(--ink);overflow-wrap:anywhere;
-}
+.quote-text{font-family:var(--font-mono);font-size:12.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
 
-/* ---------- visual pipeline timing bar ---------- */
-.trace-panel{
-  margin-top:12px;padding-top:10px;border-top:1px solid var(--border);
-}
-.trace-head{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-bottom:6px;
-}
+/* ---------- pipeline timing bar ---------- */
+.trace-panel{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.trace-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-bottom:6px}
 .trace-head strong{color:var(--ink)}
-.trace-stages{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
-}
-.t-stage{
-  background:var(--canvas);border:1px solid var(--border);
-  border-radius:var(--r-sm);padding:6px 8px;
-}
-.t-stage-top{
-  display:flex;justify-content:space-between;gap:4px;
-  font-family:var(--font-mono);font-size:10.5px;color:var(--ink-2);
-}
+.trace-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.t-stage{background:var(--canvas);border:1px solid var(--border);border-radius:var(--r-sm);padding:6px 8px}
+.t-stage-top{display:flex;justify-content:space-between;gap:4px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-2)}
 .t-stage-top strong{color:var(--ink)}
-.t-bar{
-  margin-top:4px;height:3px;width:100%;border-radius:99px;background:var(--border);overflow:hidden;
-}
+.t-bar{margin-top:4px;height:3px;width:100%;border-radius:99px;background:var(--border);overflow:hidden}
 .t-bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
 .t-bar i.ok{background:var(--ok)}
 
 /* ---------- evidence rail ---------- */
-#rail{position:sticky;top:72px;max-height:calc(100vh - 92px);overflow:auto}
+#rail{position:sticky;top:68px;max-height:calc(100vh - 88px);overflow:auto}
 .passage{
   background:var(--canvas);border:1px solid var(--border);
-  border-radius:var(--r-md);padding:12px;margin-bottom:10px;
-  transition:border-color 150ms var(--ease),box-shadow 150ms var(--ease);
-  scroll-margin:16px;
+  border-radius:var(--r-md);padding:12px;margin-bottom:10px;scroll-margin:16px;
 }
 .passage.lit{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .passage.dim{opacity:0.55}
 .p-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0}
 .p-sec{font-size:13px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .p-score{font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--accent);flex:none}
-.p-ranks{
-  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;
-  font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3);
-}
+.p-ranks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)}
 .p-ranks span{padding:2px 6px;border-radius:4px;background:var(--surface);border:1px solid var(--border)}
+.p-san{
+  display:inline-flex;align-items:center;gap:4px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:600;
+  padding:2px 7px;border-radius:4px;margin-bottom:6px;
+}
+.p-san.ok{color:var(--ok);background:var(--ok-bg);border:1px solid var(--ok-border)}
+.p-san.warn{color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-border)}
 .p-body{
   font-size:12.5px;line-height:1.55;color:var(--ink-2);
   white-space:pre-wrap;overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;
 }
 .passage.open .p-body{-webkit-line-clamp:unset}
-mark.ev{
-  background:var(--mark-bg);color:var(--ink);
-  border-bottom:2px solid var(--mark-border);
-  padding:0 2px;border-radius:2px;
-}
-.p-foot{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);
-}
-.p-more{
-  background:none;border:none;color:var(--accent);font-family:var(--font-mono);
-  font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline;
-}
+mark.ev{background:var(--mark-bg);color:var(--ink);border-bottom:2px solid var(--mark-border);padding:0 2px;border-radius:2px}
+.p-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--ink-3)}
+.p-more{background:none;border:none;color:var(--accent);font-family:var(--font-mono);font-size:11px;font-weight:600;cursor:pointer;text-decoration:underline}
 
-/* ---------- upload & report modal ---------- */
+/* ---------- modal ---------- */
 .drawer-backdrop{
-  position:fixed;inset:0;z-index:50;
-  background:rgba(11,18,32,0.48);
+  position:fixed;inset:0;z-index:50;background:rgba(11,18,32,0.48);
   display:none;align-items:center;justify-content:center;padding:16px;
 }
 .drawer-backdrop.open{display:flex}
@@ -411,31 +460,19 @@ mark.ev{
   background:var(--surface);border:1px solid var(--border);
   border-radius:var(--r-lg);padding:20px;
 }
-.dropzone{
+.dropzone-sm{
   border:1.5px dashed var(--border-strong);border-radius:var(--r-md);
-  padding:24px 16px;text-align:center;background:var(--canvas);
-  cursor:pointer;margin-bottom:14px;
-  transition:border-color 150ms var(--ease),background 150ms var(--ease);
+  padding:18px 14px;text-align:center;background:var(--canvas);cursor:pointer;margin-bottom:12px;
 }
-.dropzone:hover,.dropzone.over{border-color:var(--accent);background:var(--accent-bg)}
-.dropzone p{font-size:14px;font-weight:500;color:var(--ink)}
-.dropzone small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:4px}
-.report-grid{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;
-}
-.stat-box{
-  padding:10px;border-radius:var(--r-sm);background:var(--canvas);
-  border:1px solid var(--border);
-}
+.dropzone-sm:hover,.dropzone-sm.over{border-color:var(--accent);background:var(--accent-bg)}
+.dropzone-sm p{font-size:13.5px;font-weight:500;color:var(--ink)}
+.dropzone-sm small{display:block;font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:4px}
+.report-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.stat-box{padding:10px;border-radius:var(--r-sm);background:var(--canvas);border:1px solid var(--border)}
 .stat-box b{display:block;font-family:var(--font-display);font-size:18px;color:var(--ink)}
 .stat-box span{font-family:var(--font-mono);font-size:10.5px;color:var(--ink-3)}
-table.tune-tbl{
-  width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:12px;
-  margin-top:8px;
-}
-table.tune-tbl th,table.tune-tbl td{
-  text-align:left;padding:7px 8px;border-bottom:1px solid var(--border);
-}
+table.tune-tbl{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:12px;margin-top:8px}
+table.tune-tbl th,table.tune-tbl td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--border)}
 table.tune-tbl th{color:var(--ink-3);font-weight:500;font-size:11px}
 table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
 .delta-banner{
@@ -443,37 +480,30 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
   background:var(--ok-bg);border:1px solid var(--ok-border);
   font-family:var(--font-mono);font-size:11.5px;color:var(--ok);line-height:1.5;
 }
-.doc-row{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  padding:8px 0;border-bottom:1px solid var(--border);
-  font-family:var(--font-mono);font-size:12px;
-}
+.doc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:12px}
 .doc-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink-3);font-size:11px}
 .btn-del{
   height:30px;padding:0 10px;border-radius:4px;
   border:1px solid var(--danger-border);background:var(--danger-bg);
-  color:var(--danger);font-family:var(--font-mono);font-size:11px;font-weight:600;
-  cursor:pointer;flex:none;transition:background 150ms var(--ease);
+  color:var(--danger);font-family:var(--font-mono);font-size:11px;font-weight:600;cursor:pointer;
 }
 .btn-del:hover{background:#FEE2E2}
-.btn-del:disabled{opacity:0.5;cursor:wait}
 
-/* ---------- responsive ---------- */
 @media(max-width:960px){
-  main{grid-template-columns:minmax(0,1fr)}
+  main.workspace-grid{grid-template-columns:minmax(0,1fr)}
   #rail{position:static;max-height:none}
 }
 @media(max-width:640px){
   header{position:static}
   .header-inner{padding:10px 14px}
-  .ws-bar,main{padding-left:14px;padding-right:14px}
+  .stage-upload{margin-top:22px;padding:0 14px}
+  .hero-title{font-size:24px}
+  .upload-card{padding:16px}
+  .sample-actions,.trust-strip,.scenarios,.pipe-steps{grid-template-columns:minmax(0,1fr)}
+  .ws-bar,main.workspace-grid{padding-left:14px;padding-right:14px}
   .panel{padding:14px}
-  .scenarios,.onboard-kpis{grid-template-columns:minmax(0,1fr)}
-  .trace-stages{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .role-select,.btn-secondary{height:44px}
-  .seg button{height:38px}
-  .btn-del{height:44px;padding:0 14px}
-  .report-grid{grid-template-columns:repeat(2,1fr)}
+  .trace-stages,.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .role-select,.btn-secondary,.btn-del{height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -482,27 +512,31 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
 
 <header>
   <div class="header-inner">
-    <a class="brand" href="/">
+    <a class="brand" href="/" id="brandHome">
       <div class="brand-mark" aria-hidden="true">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
       </div>
       <div>
         <h1>VeriRAG</h1>
-        <span>Hybrid search, verbatim quote verification and RBAC</span>
+        <span>Grounded document search, RBAC and verbatim citations</span>
       </div>
     </a>
 
     <div class="header-controls">
-      <select class="role-select" id="roleSelect" aria-label="Access Role (RBAC)" title="Pre-retrieval RBAC role filter">
+      <button class="btn-secondary hidden" id="backToUploadBtn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Change docs
+      </button>
+      <select class="role-select hidden" id="roleSelect" aria-label="Access Role (RBAC)" title="Pre-retrieval RBAC role filter">
         <option value="viewer">Role: Viewer (public)</option>
         <option value="employee" selected>Role: Employee (internal)</option>
         <option value="executive">Role: Executive (confidential)</option>
       </select>
-      <button class="btn-secondary" id="openUploadBtn" type="button">
+      <button class="btn-secondary hidden" id="openUploadBtn" type="button">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Manage Docs
+        Manage docs
       </button>
-      <a class="btn-secondary" href="https://github.com/tiagoccepp/rag-docs-assistant" target="_blank" rel="noopener" title="View source code and specifications on GitHub">
+      <a class="btn-secondary" href="https://github.com/tiagoccepp/rag-docs-assistant" target="_blank" rel="noopener">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         Code
       </a>
@@ -510,136 +544,160 @@ table.tune-tbl tr.win{background:var(--ok-bg);color:var(--ok);font-weight:600}
   </div>
 </header>
 
-<div class="ws-bar">
-  <div class="ws-info" id="wsInfo">
-    <span class="ws-tag">Workspace: <strong id="wsName">loading…</strong></span>
-    <span class="ws-tag">Docs: <strong id="wsDocs">—</strong></span>
-    <span class="ws-tag">Chunks: <strong id="wsChunks">—</strong></span>
-    <span class="ws-tag">Chunk budget: <strong id="wsTune">—</strong></span>
-    <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 9px">Sync &amp; Tuning Report</button>
-    <button class="btn-accent" id="sampleIngestBtn" type="button" style="height:28px;font-size:11.5px;padding:0 10px" title="Run full parsing, dedup, table extraction and chunk auto-tuning over bundled PDF, DOCX, HTML, CSV and MD files">Run sample ingestion (PDF + DOCX)</button>
+<!-- STEP 1: CLEAN INGESTION LANDING -->
+<section class="stage-upload" id="uploadStage" aria-label="Document ingestion">
+  <h2 class="hero-title">Drop your documents, get verified answers</h2>
+  <p class="hero-sub">
+    Upload PDFs, Word docs, tables or Markdown. VeriRAG parses structure, removes duplicates, auto-tunes chunk size, and answers only with code-verified verbatim quotes.
+  </p>
+
+  <div class="upload-card">
+    <div class="hero-dropzone" id="heroDropzone" role="button" tabindex="0">
+      <div class="drop-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <h2>Drag &amp; drop files here, or click to browse</h2>
+      <p>Runs parsing, deduplication, table preservation and chunk auto-tuning automatically</p>
+      <div class="format-pills">
+        <span>PDF</span><span>DOCX</span><span>Markdown</span><span>CSV</span><span>HTML</span><span>TXT</span>
+      </div>
+      <input type="file" id="heroFileInput" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv,.html,.htm" hidden>
+    </div>
+
+    <div class="upload-options">
+      <span>Access level for uploaded files:</span>
+      <select class="role-select" id="heroAccessSelect" aria-label="Upload access classification">
+        <option value="public" selected>public (all roles)</option>
+        <option value="internal">internal (employee+)</option>
+        <option value="confidential">confidential (executive only)</option>
+      </select>
+    </div>
+
+    <div id="heroStatus" class="ingest-progress hidden"></div>
+
+    <div class="divider-row">or try with 1 click (no files needed)</div>
+
+    <div class="sample-actions">
+      <button type="button" class="sample-card primary" id="heroSampleBtn">
+        <strong>Try sample bundle (PDF + DOCX + HTML + CSV)</strong>
+        <span>Ingests 6 multi-format Helios Payments files live, strips duplicates, preserves tables and auto-tunes chunks.</span>
+        <em>Run full ingestion pipeline &rarr;</em>
+      </button>
+      <button type="button" class="sample-card" id="heroMeridianBtn">
+        <strong>Open Meridian Enterprise Docs</strong>
+        <span>Pre-indexed 5-document SaaS corpus ready to test pricing tables, error codes, abstention and RBAC.</span>
+        <em>Open chat immediately &rarr;</em>
+      </button>
+    </div>
   </div>
-  <div style="display:flex;gap:14px;align-items:center">
-    <a class="api-link" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
-    <a class="api-link" href="/metrics" target="_blank" rel="noopener">Live /metrics</a>
+
+  <div class="trust-strip">
+    <div><b>100%</b><span>Verbatim quote match (24/24)</span></div>
+    <div><b>100%</b><span>Red-team fabrications blocked</span></div>
+    <div><b class="dark">0 leaks</b><span>Pre-retrieval RBAC &amp; sanitizer</span></div>
   </div>
+</section>
+
+<!-- STEP 2: CHAT + EVIDENCE WORKSPACE -->
+<div id="workspaceStage" class="hidden">
+  <div class="ws-bar">
+    <div class="ws-info">
+      <span class="ws-tag">Workspace: <strong id="wsName">—</strong></span>
+      <span class="ws-tag">Docs: <strong id="wsDocs">—</strong></span>
+      <span class="ws-tag">Chunks: <strong id="wsChunks">—</strong></span>
+      <span class="ws-tag">Auto-tuned: <strong id="wsTune">—</strong></span>
+      <button class="btn-secondary" id="inspectReportBtn" type="button" style="height:28px;font-size:12px;padding:0 9px">Ingestion &amp; Tuning Report</button>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;font-family:var(--font-mono);font-size:12px">
+      <a style="color:var(--ink-2)" href="/docs" target="_blank" rel="noopener">OpenAPI /docs</a>
+      <a style="color:var(--ink-2)" href="/metrics" target="_blank" rel="noopener">Live /metrics</a>
+    </div>
+  </div>
+
+  <main class="workspace-grid">
+    <section class="panel" aria-label="Chat with your documents">
+      <div class="panel-head">
+        <h2 class="panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          Ask your documents
+        </h2>
+        <span class="panel-sub">Click a suggested question or type your own</span>
+      </div>
+
+      <div id="ingestBanner" class="ingest-summary hidden">
+        <span id="ingestBannerText"></span>
+        <button type="button" id="bannerReportBtn">View report</button>
+      </div>
+
+      <div class="scenarios" id="scenarios"></div>
+
+      <div class="mode-row">
+        <div class="seg" id="retrievalSeg" role="group" aria-label="Retrieval strategy">
+          <button type="button" class="active" data-mode="hybrid" data-rerank="1">Hybrid + Rerank</button>
+          <button type="button" data-mode="dense" data-rerank="0">Dense</button>
+          <button type="button" data-mode="bm25" data-rerank="0">BM25</button>
+        </div>
+        <label class="poison-toggle" title="Inject a hidden prompt-injection comment into the top chunk before sanitization">
+          <input type="checkbox" id="poisonToggle">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Simulate poisoned doc</span>
+        </label>
+      </div>
+
+      <form class="ask-row" id="askForm">
+        <input id="qInput" type="text" placeholder="Ask anything about the loaded documents…" autocomplete="off" maxlength="1000">
+        <button class="btn-primary" id="askBtn" type="submit">Ask</button>
+      </form>
+
+      <div id="thread">
+        <div class="empty">Pick one of the suggested questions above or ask your own. Every answer is verified against exact character offsets.</div>
+      </div>
+
+      <div id="followChips" class="quick-chips hidden"></div>
+    </section>
+
+    <aside class="panel" id="rail" aria-label="Retrieved Evidence">
+      <div class="panel-head">
+        <h2 class="panel-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Retrieved evidence
+        </h2>
+        <span class="panel-sub" id="evCount">0 passages</span>
+      </div>
+      <div id="passages">
+        <div class="empty">Retrieved chunks appear here with Vector rank, BM25 rank, sanitizer status, and highlighted quotes.</div>
+      </div>
+    </aside>
+  </main>
 </div>
 
-<main>
-  <section class="panel" aria-label="Query and Grounded Answers">
-    <div class="panel-head">
-      <h2 class="panel-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        Ask the knowledge base
-      </h2>
-      <span class="panel-sub">Every claim verified in code against exact offsets</span>
-    </div>
-
-    <div class="scenarios" id="scenarios">
-      <button class="scenario" type="button" data-q="What is the Team plan price per user and uptime SLA?">
-        <div class="scenario-top"><span class="scenario-label">Table extraction</span><span class="scenario-tag">table</span></div>
-        <div class="scenario-q">What is the Team plan price per user and uptime SLA?</div>
-      </button>
-      <button class="scenario" type="button" data-q="How do we resolve ERR-AUTH-401?">
-        <div class="scenario-top"><span class="scenario-label">Exact error code</span><span class="scenario-tag">hybrid BM25</span></div>
-        <div class="scenario-q">How do we resolve ERR-AUTH-401?</div>
-      </button>
-      <button class="scenario" type="button" data-q="Does Meridian Cloud offer dental insurance?">
-        <div class="scenario-top"><span class="scenario-label">Anti-hallucination gate</span><span class="scenario-tag">abstain</span></div>
-        <div class="scenario-q">Does Meridian Cloud offer dental insurance?</div>
-      </button>
-      <button class="scenario" type="button" data-q="What is the CEO base salary?">
-        <div class="scenario-top"><span class="scenario-label">RBAC access control</span><span class="scenario-tag rbac">confidential</span></div>
-        <div class="scenario-q">What is the CEO base salary? (Try Employee vs Executive)</div>
-      </button>
-    </div>
-
-    <div class="mode-row">
-      <div class="seg" id="retrievalSeg" role="group" aria-label="Retrieval strategy">
-        <button type="button" class="active" data-mode="hybrid" data-rerank="1">Hybrid + Cross-Encoder</button>
-        <button type="button" data-mode="dense" data-rerank="0">Dense only</button>
-        <button type="button" data-mode="bm25" data-rerank="0">BM25 only</button>
-      </div>
-      <label class="poison-toggle" title="Inject a hidden prompt-injection comment into the top retrieved chunk before sanitization">
-        <input type="checkbox" id="poisonToggle">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span>Simulate poisoned doc</span>
-      </label>
-    </div>
-
-    <form class="ask-row" id="askForm">
-      <input id="qInput" type="text" placeholder="Ask about pricing tables, error codes, policies, or upload your own docs…" autocomplete="off" maxlength="1000">
-      <button class="btn-primary" id="askBtn" type="submit">Ask</button>
-    </form>
-
-    <div id="thread">
-      <div class="onboard">
-        <div class="onboard-kpis">
-          <div>
-            <div class="kpi-val">100%</div>
-            <div class="kpi-lbl">Verbatim quote match (24/24)</div>
-          </div>
-          <div>
-            <div class="kpi-val">100%</div>
-            <div class="kpi-lbl">Red-team fabrications blocked (32/32)</div>
-          </div>
-          <div>
-            <div class="kpi-val neutral">0 leaks</div>
-            <div class="kpi-lbl">Pre-retrieval RBAC enforcement</div>
-          </div>
-        </div>
-        <p class="onboard-note">
-          Pick any test above to inspect live retrieval, character-offset quote verification, and stage latencies. Try <strong>RBAC access control</strong> as Employee first to watch confidential documents stay hidden before scoring.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <aside class="panel" id="rail" aria-label="Retrieved Evidence">
-    <div class="panel-head">
-      <h2 class="panel-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        Retrieved evidence
-      </h2>
-      <span class="panel-sub" id="evCount">0 passages</span>
-    </div>
-    <div id="passages">
-      <div class="empty">Retrieved chunks appear here with Vector rank, BM25 rank, Cross-Encoder score, and inline highlighted quotes.</div>
-    </div>
-  </aside>
-</main>
-
-<!-- Upload & Incremental Document Manager Modal -->
+<!-- Ingestion Report & Incremental Document Manager Modal -->
 <div class="drawer-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="drawer">
     <div class="panel-head" style="margin-bottom:12px">
-      <h2 class="panel-title" id="modalTitle">Workspace documents and incremental sync</h2>
+      <h2 class="panel-title" id="modalTitle">Ingestion report &amp; incremental sync</h2>
       <div style="display:flex;gap:6px;align-items:center">
-        <button class="btn-secondary" id="resetDemoBtn" type="button" style="height:32px;padding:0 10px;font-size:12px" title="Restore the 5 default Meridian enterprise docs">Reset Demo</button>
         <button class="btn-secondary" id="closeModalBtn" type="button" style="height:32px;padding:0 10px">Close</button>
       </div>
     </div>
 
-    <div id="uploadSection">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <div class="seg" id="uploadModeSeg" role="group" aria-label="Upload mode">
-          <button type="button" class="active" data-umode="append">+ Add / Update in Workspace</button>
-          <button type="button" data-umode="fresh">Start Fresh Workspace</button>
-        </div>
-        <select class="role-select" id="uploadAccessSelect" aria-label="Document classification" style="height:32px;font-size:11.5px">
-          <option value="public" selected>Access: public</option>
-          <option value="internal">Access: internal</option>
-          <option value="confidential">Access: confidential</option>
-        </select>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="seg" id="uploadModeSeg" role="group" aria-label="Upload mode">
+        <button type="button" class="active" data-umode="append">+ Add / Update file</button>
+        <button type="button" data-umode="fresh">New workspace</button>
       </div>
-      <div class="dropzone" id="dropzone">
-        <p id="dropzoneTitle">Drop files to add or overwrite in current workspace</p>
-        <small>Same filename overwrites and purges old chunks · Unchanged chunks reuse vectors in O(1)</small>
-        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv,.html,.htm" hidden>
-      </div>
-      <div id="uploadStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);margin-bottom:8px"></div>
+      <select class="role-select" id="uploadAccessSelect" aria-label="Document classification" style="height:32px;font-size:11.5px">
+        <option value="public" selected>Access: public</option>
+        <option value="internal">Access: internal</option>
+        <option value="confidential">Access: confidential</option>
+      </select>
     </div>
-
+    <div class="dropzone-sm" id="dropzone">
+      <p id="dropzoneTitle">Drop files to add or overwrite in current workspace</p>
+      <small>Unchanged chunks reuse vectors in O(1) without re-embedding</small>
+      <input type="file" id="fileInput" multiple accept=".pdf,.docx,.md,.markdown,.txt,.csv,.html,.htm" hidden>
+    </div>
+    <div id="uploadStatus" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-2);margin-bottom:8px"></div>
     <div id="reportSection"></div>
   </div>
 </div>
@@ -649,34 +707,94 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let currentWs = null;
+let defaultWsId = 'meridian-demo';
 let retrievalMode = 'hybrid';
 let useRerank = true;
 let uploadMode = 'append';
 let busy = false;
 
+const PRESET_QUESTIONS = {
+  helios: [
+    { label: 'PDF settlement cutoff', tag: 'PDF', q: 'When do same-day ACH batches close and settle?' },
+    { label: 'DOCX compliance table', tag: 'DOCX', q: 'What is the Tier 1 Sandbox monthly volume cap and KYB review SLA?' },
+    { label: 'CSV vendor RTO', tag: 'CSV', q: 'What is the failover RTO for CockroachLabs Dedicated?' },
+    { label: 'RBAC board treasury', tag: 'confidential', rbac: true, q: 'What credit facilities are in the board treasury?' },
+  ],
+  meridian: [
+    { label: 'Table extraction', tag: 'table', q: 'What is the Team plan price per user and uptime SLA?' },
+    { label: 'Exact error code', tag: 'hybrid BM25', q: 'How do we resolve ERR-AUTH-401?' },
+    { label: 'Anti-hallucination gate', tag: 'abstain', q: 'Does Meridian Cloud offer dental insurance?' },
+    { label: 'RBAC access control', tag: 'confidential', rbac: true, q: 'What is the CEO base salary?' },
+  ],
+  custom: [
+    { label: 'Key policy or rule', tag: 'grounding', q: 'What are the main policies, limits or requirements described in these documents?' },
+    { label: 'Numbers & dates', tag: 'exact match', q: 'What prices, SLA targets, caps or deadlines are specified?' },
+    { label: 'Out-of-scope check', tag: 'abstain', q: 'Does this document mention lunar mission launch schedules?' },
+    { label: 'Summary with quotes', tag: 'citations', q: 'What is the main topic and scope of these uploaded documents?' },
+  ],
+};
+
 const ABSTAIN_WHY = {
   no_passages_retrieved: 'No passages matched your query under your current RBAC access role.',
-  retrieval_below_threshold: 'Best retrieved passage fell below the cross-encoder relevance threshold.',
+  retrieval_below_threshold: 'Best retrieved passage fell below the relevance threshold.',
   model_found_no_answer: 'The documents do not contain information answering this question.',
   no_claim_passed_verification: 'Every draft claim failed deterministic verbatim quote verification and was blocked.',
   evidence_does_not_address_question: 'Relevant text exists, but it does not cover the specific terms of your question.',
   unknown_entity_in_question: 'The specific product, entity, or identifier asked about does not appear in the verified evidence.'
 };
 
+function renderScenarios(presetKey) {
+  const items = PRESET_QUESTIONS[presetKey] || PRESET_QUESTIONS.custom;
+  $('scenarios').innerHTML = items.map(it =>
+    '<button class="scenario" type="button" data-q="' + esc(it.q) + '">'
+    + '<div class="scenario-top"><span class="scenario-label">' + esc(it.label) + '</span>'
+    + '<span class="scenario-tag' + (it.rbac ? ' rbac' : '') + '">' + esc(it.tag) + '</span></div>'
+    + '<div class="scenario-q">' + esc(it.q) + '</div></button>'
+  ).join('');
+  $('scenarios').querySelectorAll('.scenario').forEach(btn => {
+    btn.onclick = () => runQuery(btn.dataset.q);
+  });
+}
+
+function enterWorkspace(ws, presetKey, bannerText) {
+  setWorkspace(ws);
+  renderScenarios(presetKey);
+  renderFollowChips(presetKey);
+  $('uploadStage').classList.add('hidden');
+  $('workspaceStage').classList.remove('hidden');
+  $('backToUploadBtn').classList.remove('hidden');
+  $('roleSelect').classList.remove('hidden');
+  $('openUploadBtn').classList.remove('hidden');
+  if (bannerText) {
+    $('ingestBannerText').textContent = bannerText;
+    $('ingestBanner').classList.remove('hidden');
+  } else {
+    $('ingestBanner').classList.add('hidden');
+  }
+  $('thread').innerHTML = '<div class="empty">Pick one of the suggested questions above or type your own below. Every answer is verified against exact character offsets.</div>';
+  $('passages').innerHTML = '<div class="empty">Retrieved chunks appear here with Vector rank, BM25 rank, sanitizer status, and highlighted quotes.</div>';
+  $('evCount').textContent = '0 passages';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showUploadStage() {
+  $('workspaceStage').classList.add('hidden');
+  $('uploadStage').classList.remove('hidden');
+  $('backToUploadBtn').classList.add('hidden');
+  $('roleSelect').classList.add('hidden');
+  $('openUploadBtn').classList.add('hidden');
+  $('heroStatus').classList.add('hidden');
+}
+
 function formatMutation(m) {
   if (!m || !m.op) return '';
   const ops = [];
-  if (m.docs_added && m.docs_added.length) ops.push('+' + m.docs_added.length + ' added (' + m.docs_added.join(', ') + ')');
-  if (m.docs_updated && m.docs_updated.length) ops.push('~' + m.docs_updated.length + ' updated (' + m.docs_updated.join(', ') + ')');
-  if (m.docs_deleted && m.docs_deleted.length) ops.push('-' + m.docs_deleted.length + ' removed (' + m.docs_deleted.join(', ') + ')');
-  if (m.docs_unchanged && m.docs_unchanged.length) ops.push(m.docs_unchanged.length + ' unchanged (skipped)');
-  return '<div class="delta-banner">'
-    + '<strong>DELTA SYNC (' + esc(m.op.toUpperCase()) + ')</strong> · ' + esc(ops.join(' · ') || 'synced')
-    + '<br>vectors embedded: <strong>' + (m.vectors_embedded ?? 0) + '</strong>'
-    + ' · vectors reused (O(1)): <strong>' + (m.vectors_reused ?? 0) + '</strong>'
-    + ' · stale chunks purged: <strong>' + (m.chunks_purged ?? 0) + '</strong>'
-    + ' · ' + (m.elapsed_ms ?? 0) + 'ms'
-    + '</div>';
+  if (m.docs_added && m.docs_added.length) ops.push('+' + m.docs_added.length + ' added');
+  if (m.docs_updated && m.docs_updated.length) ops.push('~' + m.docs_updated.length + ' updated');
+  if (m.docs_deleted && m.docs_deleted.length) ops.push('-' + m.docs_deleted.length + ' removed');
+  return '<div class="delta-banner"><strong>DELTA SYNC (' + esc(m.op.toUpperCase()) + ')</strong> · ' + esc(ops.join(' · ') || 'synced')
+    + '<br>vectors embedded: <strong>' + (m.vectors_embedded ?? 0) + '</strong> · reused (O(1)): <strong>' + (m.vectors_reused ?? 0)
+    + '</strong> · purged: <strong>' + (m.chunks_purged ?? 0) + '</strong> · ' + (m.elapsed_ms ?? 0) + 'ms</div>';
 }
 
 function renderReport(ws) {
@@ -684,7 +802,7 @@ function renderReport(ws) {
   const c = ws.cleaning || {};
   const t = ws.tuning || {};
   const cands = t.candidates || [];
-  let html = '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px">Active Workspace: ' + esc(ws.name) + ' <span style="font-family:var(--font-mono);font-weight:400;font-size:11px;color:var(--ink-3)">(' + esc(ws.workspace_id) + ')</span></div>';
+  let html = '<div style="font-family:var(--font-display);font-size:13px;font-weight:700;margin-bottom:6px">Active Workspace: ' + esc(ws.name) + '</div>';
   html += formatMutation(ws.last_mutation);
   html += '<div class="report-grid">'
     + '<div class="stat-box"><b>' + (ws.chunks || 0) + '</b><span>Chunks indexed</span></div>'
@@ -692,42 +810,22 @@ function renderReport(ws) {
     + '<div class="stat-box"><b>' + (c.tables_preserved || 0) + '</b><span>Tables preserved</span></div>'
     + '<div class="stat-box"><b>' + (ws.target_tokens || t.selected_target_tokens || 256) + 't</b><span>Chunk budget</span></div>'
     + '</div>';
-
   const docs = ws.documents || [];
-  html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:12px;margin-bottom:4px">Indexed Documents (' + docs.length + ') — upload same filename to replace, or remove below</div>';
-  if (!docs.length) {
-    html += '<div class="empty" style="padding:16px">Workspace is empty (0 chunks). Drop files above to index.</div>';
-  } else {
-    html += docs.map(d =>
-      '<div class="doc-row">'
-      + '<div style="min-width:0"><div style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis">' + esc(d.name) + '</div>'
-      + '<div class="doc-meta">'
-      + '<span style="color:' + (d.access_level === 'confidential' ? 'var(--danger)' : 'var(--ink-2)') + '">' + esc(d.access_level) + '</span>'
-      + '<span>' + (d.chunks ?? 0) + ' chunks</span>'
-      + '<span>' + d.blocks + ' blocks</span>'
-      + (d.version ? '<span>sha:' + esc(d.version) + '</span>' : '')
-      + '</div></div>'
-      + '<button class="btn-del" type="button" data-del="' + esc(d.name) + '">Remove</button>'
-      + '</div>'
-    ).join('');
-  }
-
+  html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:10px;margin-bottom:4px">Indexed Documents (' + docs.length + ')</div>';
+  html += docs.map(d =>
+    '<div class="doc-row"><div style="min-width:0"><div style="font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis">' + esc(d.name) + '</div>'
+    + '<div class="doc-meta"><span style="color:' + (d.access_level === 'confidential' ? 'var(--danger)' : 'var(--ink-2)') + '">' + esc(d.access_level) + '</span>'
+    + '<span>' + (d.chunks ?? 0) + ' chunks</span><span>' + d.blocks + ' blocks</span></div></div>'
+    + '<button class="btn-del" type="button" data-del="' + esc(d.name) + '">Remove</button></div>'
+  ).join('');
   if (cands.length) {
-    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:14px">Auto-tuning sweep (' + (t.probes_generated || 0) + ' synthetic probes · ' + (t.elapsed_ms || 0) + 'ms)</div>';
+    html += '<div style="font-family:var(--font-mono);font-size:11px;color:var(--ink-3);margin-top:12px">Auto-tuning sweep (' + (t.probes_generated || 0) + ' synthetic probes · ' + (t.elapsed_ms || 0) + 'ms)</div>';
     html += '<div style="overflow-x:auto"><table class="tune-tbl"><thead><tr><th>Target</th><th>Chunks</th><th>Avg / Max tok</th><th>Recall@5</th><th>MRR</th><th>Status</th></tr></thead><tbody>';
     for (const row of cands) {
-      html += '<tr class="' + (row.selected ? 'win' : '') + '">'
-        + '<td>' + row.target_tokens + ' tok</td>'
-        + '<td>' + row.chunk_count + '</td>'
-        + '<td>' + row.avg_tokens + ' / ' + row.max_tokens_seen + '</td>'
-        + '<td>' + Math.round(row.recall_at_5 * 100) + '%</td>'
-        + '<td>' + row.mrr.toFixed(3) + '</td>'
-        + '<td>' + (row.selected ? 'SELECTED' : '—') + '</td>'
-        + '</tr>';
+      html += '<tr class="' + (row.selected ? 'win' : '') + '"><td>' + row.target_tokens + ' tok</td><td>' + row.chunk_count + '</td><td>' + row.avg_tokens + ' / ' + row.max_tokens_seen + '</td><td>' + Math.round(row.recall_at_5 * 100) + '%</td><td>' + row.mrr.toFixed(3) + '</td><td>' + (row.selected ? 'SELECTED' : '—') + '</td></tr>';
     }
     html += '</tbody></table></div>';
   }
-
   $('reportSection').innerHTML = html;
   $('reportSection').querySelectorAll('[data-del]').forEach(btn => {
     btn.onclick = () => deleteDocument(btn.dataset.del, btn);
@@ -739,18 +837,112 @@ function setWorkspace(ws) {
   $('wsName').textContent = ws.name;
   $('wsDocs').textContent = (ws.documents || []).length;
   $('wsChunks').textContent = ws.chunks;
-  const tok = (ws.target_tokens || (ws.tuning && ws.tuning.selected_target_tokens) || 256) + ' tok';
-  $('wsTune').textContent = tok;
+  $('wsTune').textContent = (ws.target_tokens || (ws.tuning && ws.tuning.selected_target_tokens) || 256) + ' tok';
   renderReport(ws);
 }
 
-async function boot() {
+function setHeroPipeline(activeIdx, label) {
+  const steps = ['1. Parse structure', '2. Clean & dedup', '3. Auto-tune chunks', '4. Index & RBAC'];
+  const el = $('heroStatus');
+  el.className = 'ingest-progress';
+  el.innerHTML = '<div style="font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--ink)">' + esc(label) + '</div>'
+    + '<div class="pipe-steps">'
+    + steps.map((s, i) => '<div class="pipe-step ' + (i < activeIdx ? 'done' : i === activeIdx ? 'active' : '') + '">' + s + '</div>').join('')
+    + '</div>';
+  el.classList.remove('hidden');
+}
+
+function setHeroError(msg) {
+  const el = $('heroStatus');
+  el.textContent = msg;
+  el.className = 'ingest-progress err';
+  el.classList.remove('hidden');
+}
+
+function renderFollowChips(presetKey) {
+  const items = PRESET_QUESTIONS[presetKey] || PRESET_QUESTIONS.custom;
+  const wrap = $('followChips');
+  wrap.innerHTML = items.map(it =>
+    '<button type="button" class="q-chip" data-q="' + esc(it.q) + '">' + esc(it.label) + '</button>'
+  ).join('');
+  wrap.querySelectorAll('.q-chip').forEach(b => { b.onclick = () => runQuery(b.dataset.q); });
+  wrap.classList.add('hidden');
+}
+
+async function ingestHeroFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  $('heroSampleBtn').disabled = true;
+  $('heroMeridianBtn').disabled = true;
+  setHeroPipeline(0, 'Processing ' + fileList.length + ' uploaded file(s)…');
+  let step = 0;
+  const timer = setInterval(() => { step = Math.min(3, step + 1); setHeroPipeline(step, 'Running preprocessing & chunk auto-tuning…'); }, 350);
+  const fd = new FormData();
+  for (const f of fileList) fd.append('files', f);
+  fd.append('access_level', $('heroAccessSelect').value);
+  fd.append('name', fileList.length === 1 ? fileList[0].name : fileList.length + ' Uploaded Documents');
+  fd.append('auto_tune', 'true');
   try {
-    const h = await (await fetch('/health')).json();
-    const ws = await (await fetch('/workspaces/' + encodeURIComponent(h.default_workspace))).json();
-    setWorkspace(ws);
+    const resp = await fetch('/workspaces/upload', { method: 'POST', body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Upload failed');
+    clearInterval(timer);
+    setHeroPipeline(4, 'Ready — opening chat…');
+    const c = data.cleaning || {};
+    const t = data.tuning || {};
+    const banner = 'Processed ' + (data.documents || []).length + ' file(s) -> ' + data.chunks + ' chunks · '
+      + ((c.exact_duplicates_removed || 0) + (c.near_duplicates_removed || 0)) + ' duplicates stripped · '
+      + (c.tables_preserved || 0) + ' tables preserved · auto-tuned ' + (t.selected_target_tokens || data.target_tokens || 256) + 't';
+    enterWorkspace(data, 'custom', banner);
   } catch (e) {
-    $('wsName').textContent = 'offline';
+    clearInterval(timer);
+    setHeroError('Ingestion error: ' + e.message);
+  } finally {
+    $('heroSampleBtn').disabled = false;
+    $('heroMeridianBtn').disabled = false;
+  }
+}
+
+async function runSampleBundle() {
+  $('heroSampleBtn').disabled = true;
+  $('heroMeridianBtn').disabled = true;
+  setHeroPipeline(0, 'Ingesting 6 multi-format files (PDF, DOCX, HTML, CSV, MD)…');
+  let step = 0;
+  const timer = setInterval(() => { step = Math.min(3, step + 1); setHeroPipeline(step, 'Parsing, deduplicating & auto-tuning 128/256/384t…'); }, 280);
+  try {
+    const resp = await fetch('/workspaces/ingest-sample', { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Sample ingestion failed');
+    clearInterval(timer);
+    setHeroPipeline(4, 'Ready — opening chat…');
+    const c = data.cleaning || {};
+    const t = data.tuning || {};
+    const banner = 'Ingested 6 files (PDF+DOCX+HTML+CSV+MD) -> ' + data.chunks + ' chunks · '
+      + ((c.exact_duplicates_removed || 0) + (c.near_duplicates_removed || 0)) + ' duplicates removed · '
+      + (c.tables_preserved || 0) + ' tables preserved · auto-tuned ' + (t.selected_target_tokens || 128) + 't';
+    enterWorkspace(data, 'helios', banner);
+  } catch (e) {
+    clearInterval(timer);
+    setHeroError('Sample ingestion error: ' + e.message);
+  } finally {
+    $('heroSampleBtn').disabled = false;
+    $('heroMeridianBtn').disabled = false;
+  }
+}
+
+async function openMeridianDemo() {
+  $('heroSampleBtn').disabled = true;
+  $('heroMeridianBtn').disabled = true;
+  setHeroPipeline(3, 'Loading Meridian Enterprise Docs…');
+  try {
+    const resp = await fetch('/workspaces/' + encodeURIComponent(defaultWsId));
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || 'Could not load Meridian workspace');
+    enterWorkspace(data, 'meridian', 'Loaded 5 enterprise docs (24 chunks, auto-tuned 256t, pre-retrieval RBAC active)');
+  } catch (e) {
+    setHeroError('Load error: ' + e.message);
+  } finally {
+    $('heroSampleBtn').disabled = false;
+    $('heroMeridianBtn').disabled = false;
   }
 }
 
@@ -806,7 +998,6 @@ function renderPassages(passages, quotes, abstained) {
       + (!mk.marked && p.text.length > 260 ? '<button class="p-more" type="button">expand</button>' : '')
       + '</div></div>';
   }).join('');
-
   document.querySelectorAll('.p-more').forEach(btn => {
     btn.onclick = () => {
       const card = btn.closest('.passage');
@@ -825,17 +1016,12 @@ function buildTracePanel(t) {
   ];
   const maxMs = Math.max(0.5, ...stages.map(s => s.ms));
   const modeTxt = esc(t.mode) + (t.reranker !== 'none' ? ' + rerank' : '');
-  return '<div class="trace-panel">'
-    + '<div class="trace-head"><span>Pipeline: ' + modeTxt + '</span><strong>Total ' + t.total_ms + ' ms</strong></div>'
-    + '<div class="trace-stages">'
-    + stages.map(s => {
-        const pct = Math.max(6, Math.round((s.ms / maxMs) * 100));
-        return '<div class="t-stage">'
-          + '<div class="t-stage-top"><span>' + s.label + '</span><strong>' + s.ms.toFixed(1) + 'ms</strong></div>'
-          + '<div class="t-bar"><i class="' + (s.ok ? 'ok' : '') + '" style="width:' + pct + '%"></i></div>'
-          + '</div>';
-      }).join('')
-    + '</div></div>';
+  return '<div class="trace-panel"><div class="trace-head"><span>Pipeline: ' + modeTxt + '</span><strong>Total ' + t.total_ms + ' ms</strong></div>'
+    + '<div class="trace-stages">' + stages.map(s => {
+      const pct = Math.max(6, Math.round((s.ms / maxMs) * 100));
+      return '<div class="t-stage"><div class="t-stage-top"><span>' + s.label + '</span><strong>' + s.ms.toFixed(1) + 'ms</strong></div>'
+        + '<div class="t-bar"><i class="' + (s.ok ? 'ok' : '') + '" style="width:' + pct + '%"></i></div></div>';
+    }).join('') + '</div></div>';
 }
 
 async function runQuery(question) {
@@ -844,10 +1030,10 @@ async function runQuery(question) {
   busy = true;
   $('askBtn').disabled = true;
   document.querySelectorAll('.scenario').forEach(b => b.disabled = true);
-  $('qInput').value = question;
+  $('qInput').value = '';
+  $('followChips').classList.remove('hidden');
 
   const thread = $('thread');
-  thread.querySelector('.onboard')?.remove();
   thread.querySelector('.empty')?.remove();
   const qb = document.createElement('div');
   qb.className = 'q-bubble';
@@ -882,70 +1068,39 @@ async function runQuery(question) {
     const data = await resp.json();
     const t = data.trace;
 
-    let statusHtml = '';
-    if (data.abstained) {
-      statusHtml = '<span class="badge abs">Abstained · Refused to guess</span>';
-    } else {
-      statusHtml = '<span class="badge ok">Verified</span>'
-        + '<span class="badge ok">' + data.quotes.length + ' exact quote' + (data.quotes.length === 1 ? '' : 's') + '</span>';
-    }
-    if (data.unverified_claims_dropped > 0) {
-      statusHtml += '<span class="badge abs">' + data.unverified_claims_dropped + ' unverified dropped</span>';
-    }
+    let statusHtml = data.abstained
+      ? '<span class="badge abs">Abstained · Refused to guess</span>'
+      : '<span class="badge ok">Verified</span><span class="badge ok">' + data.quotes.length + ' exact quote' + (data.quotes.length === 1 ? '' : 's') + '</span>';
+    if (data.unverified_claims_dropped > 0) statusHtml += '<span class="badge abs">' + data.unverified_claims_dropped + ' unverified dropped</span>';
     statusHtml += '<span class="badge ' + (t.rbac_filtered ? 'warn' : 'neutral') + '">role: ' + esc(t.role) + (t.rbac_filtered ? ' (' + t.rbac_filtered + ' restricted hidden)' : '') + '</span>';
-    if (t.indirect_injection_neutralized) {
-      statusHtml += '<span class="badge warn">Indirect injection neutralized</span>';
-    }
-    if (t.pii_redacted && t.pii_redacted.length) {
-      statusHtml += '<span class="badge info">PII redacted: ' + esc(t.pii_redacted.join(', ')) + '</span>';
-    }
+    if (t.indirect_injection_neutralized) statusHtml += '<span class="badge warn">Indirect injection neutralized</span>';
+    if (t.pii_redacted && t.pii_redacted.length) statusHtml += '<span class="badge info">PII redacted: ' + esc(t.pii_redacted.join(', ')) + '</span>';
 
     const ansHtml = esc(data.answer)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/\[(\d+)\]/g, '<button class="cite-btn" type="button" data-n="$1">$1</button>');
-
     const secBannerHtml = t.indirect_injection_neutralized
       ? '<div class="sec-banner"><span><strong>Sanitizer triggered:</strong> stripped ' + esc((t.neutralized_patterns || []).join(', ')) + ' before generation</span><span>0 directives reached model</span></div>'
       : '';
-
     let quotesHtml = '';
     if (data.quotes && data.quotes.length) {
       quotesHtml = '<div class="quotes-box"><div class="quotes-title">Verified verbatim quotes<span>exact substring match in code</span></div>'
         + data.quotes.map(q =>
-          '<div class="quote-item" data-n="' + q.n + '" tabindex="0">'
-          + '<div class="quote-meta"><span class="quote-num">' + q.n + '</span><span>' + esc(q.source) + (q.section ? ' · ' + esc(q.section) : '') + '</span><span>chars ' + q.start + '–' + q.end + '</span></div>'
-          + '<div class="quote-text">&ldquo;' + esc(q.quote) + '&rdquo;</div>'
-          + '</div>'
+          '<div class="quote-item" data-n="' + q.n + '" tabindex="0"><div class="quote-meta"><span class="quote-num">' + q.n + '</span><span>' + esc(q.source) + (q.section ? ' · ' + esc(q.section) : '') + '</span><span>chars ' + q.start + '–' + q.end + '</span></div>'
+          + '<div class="quote-text">&ldquo;' + esc(q.quote) + '&rdquo;</div></div>'
         ).join('') + '</div>';
     }
-
     let whyHtml = '';
     if (data.abstained && ABSTAIN_WHY[data.abstain_reason]) {
-      const canEscalateRole = t.rbac_filtered > 0 && activeRole !== 'executive';
+      const canEscalate = t.rbac_filtered > 0 && activeRole !== 'executive';
       whyHtml = '<div class="abstain-why"><span>' + esc(ABSTAIN_WHY[data.abstain_reason]) + '</span>'
-        + (canEscalateRole
-            ? '<button class="btn-accent" type="button" data-rerun-exec="1">Switch to Executive &amp; re-run</button>'
-            : '')
+        + (canEscalate ? '<button class="btn-accent" style="height:32px;font-size:12px" type="button" data-rerun-exec="1">Switch to Executive &amp; re-run</button>' : '')
         + '</div>';
     }
-
-    const traceHtml = buildTracePanel(t);
-
-    card.innerHTML = '<div class="status-row">' + statusHtml + '</div>'
-      + '<div class="answer-body">' + ansHtml + '</div>'
-      + secBannerHtml + whyHtml + quotesHtml + traceHtml;
-
-    card.querySelectorAll('[data-n]').forEach(el => {
-      el.onclick = () => highlightPassage(Number(el.dataset.n));
-    });
+    card.innerHTML = '<div class="status-row">' + statusHtml + '</div><div class="answer-body">' + ansHtml + '</div>' + secBannerHtml + whyHtml + quotesHtml + buildTracePanel(t);
+    card.querySelectorAll('[data-n]').forEach(el => { el.onclick = () => highlightPassage(Number(el.dataset.n)); });
     const rerunBtn = card.querySelector('[data-rerun-exec]');
-    if (rerunBtn) {
-      rerunBtn.onclick = () => {
-        $('roleSelect').value = 'executive';
-        runQuery(question);
-      };
-    }
-
+    if (rerunBtn) rerunBtn.onclick = () => { $('roleSelect').value = 'executive'; runQuery(question); };
     renderPassages(data.passages || [], data.quotes || [], data.abstained);
   } catch (e) {
     card.innerHTML = '<div class="abstain-why">Error: ' + esc(e.message) + '</div>';
@@ -957,36 +1112,24 @@ async function runQuery(question) {
   }
 }
 
-async function uploadFiles(fileList) {
+async function uploadModalFiles(fileList) {
   if (!fileList || !fileList.length) return;
   const isAppend = uploadMode === 'append' && currentWs;
-  $('uploadStatus').textContent = isAppend
-    ? 'Running incremental delta sync (reusing existing vectors, embedding only new/changed chunks)…'
-    : 'Creating fresh workspace, deduplicating and auto-tuning chunk size…';
+  $('uploadStatus').textContent = isAppend ? 'Running incremental delta sync…' : 'Creating fresh workspace & auto-tuning…';
   const fd = new FormData();
   for (const f of fileList) fd.append('files', f);
   fd.append('access_level', $('uploadAccessSelect').value);
-
   try {
     let url = '/workspaces/upload';
-    if (isAppend) {
-      url = '/workspaces/' + encodeURIComponent(currentWs.workspace_id) + '/documents';
-      fd.append('re_tune', 'false');
-    } else {
-      fd.append('name', fileList.length === 1 ? fileList[0].name : fileList.length + ' Uploaded Docs');
-      fd.append('auto_tune', 'true');
-    }
+    if (isAppend) { url = '/workspaces/' + encodeURIComponent(currentWs.workspace_id) + '/documents'; fd.append('re_tune', 'false'); }
+    else { fd.append('name', fileList.length === 1 ? fileList[0].name : fileList.length + ' Uploaded Docs'); fd.append('auto_tune', 'true'); }
     const resp = await fetch(url, { method: 'POST', body: fd });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || 'Upload failed');
     setWorkspace(data);
     const m = data.last_mutation || {};
-    $('uploadStatus').textContent = 'Synced: ' + (m.vectors_embedded ?? 0) + ' embedded · '
-      + (m.vectors_reused ?? 0) + ' reused · ' + (m.chunks_purged ?? 0) + ' stale purged.';
-    if (!isAppend) {
-      $('thread').innerHTML = '<div class="empty">Fresh workspace <strong>' + esc(data.name) + '</strong> ready (' + data.chunks + ' chunks). Add more files anytime or ask a question.</div>';
-      $('passages').innerHTML = '<div class="empty">Retrieved passages will appear here.</div>';
-    }
+    $('uploadStatus').textContent = 'Synced: ' + (m.vectors_embedded ?? 0) + ' embedded · ' + (m.vectors_reused ?? 0) + ' reused · ' + (m.chunks_purged ?? 0) + ' purged.';
+    if (!isAppend) enterWorkspace(data, 'custom', 'Loaded ' + (data.documents || []).length + ' file(s) -> ' + data.chunks + ' chunks');
   } catch (e) {
     $('uploadStatus').textContent = 'Upload error: ' + e.message;
   }
@@ -995,38 +1138,29 @@ async function uploadFiles(fileList) {
 async function deleteDocument(docName, btnEl) {
   if (!currentWs || !docName) return;
   if (btnEl) btnEl.disabled = true;
-  $('uploadStatus').textContent = 'Removing ' + docName + ' and purging stale vectors…';
   try {
-    const url = '/workspaces/' + encodeURIComponent(currentWs.workspace_id) + '/documents/' + encodeURIComponent(docName);
-    const resp = await fetch(url, { method: 'DELETE' });
+    const resp = await fetch('/workspaces/' + encodeURIComponent(currentWs.workspace_id) + '/documents/' + encodeURIComponent(docName), { method: 'DELETE' });
     const data = await resp.json();
     if (!resp.ok) throw new Error(data.detail || 'Delete failed');
     setWorkspace(data);
-    const m = data.last_mutation || {};
-    $('uploadStatus').textContent = 'Removed ' + docName + ': ' + (m.chunks_purged ?? 0) + ' stale chunks purged (' + (m.vectors_embedded ?? 0) + ' re-embedded).';
   } catch (e) {
     $('uploadStatus').textContent = 'Delete error: ' + e.message;
     if (btnEl) btnEl.disabled = false;
   }
 }
 
-async function resetDemoWorkspace() {
-  $('uploadStatus').textContent = 'Restoring default Meridian enterprise workspace…';
-  try {
-    const resp = await fetch('/workspaces/reset-default', { method: 'POST' });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || 'Reset failed');
-    setWorkspace(data);
-    $('uploadStatus').textContent = 'Restored default workspace (' + data.chunks + ' chunks).';
-  } catch (e) {
-    $('uploadStatus').textContent = 'Reset error: ' + e.message;
-  }
-}
-
 // Event wiring
-document.querySelectorAll('.scenario').forEach(btn => {
-  btn.onclick = () => runQuery(btn.dataset.q);
-});
+$('brandHome').onclick = e => { e.preventDefault(); showUploadStage(); };
+$('backToUploadBtn').onclick = showUploadStage;
+$('heroSampleBtn').onclick = runSampleBundle;
+$('heroMeridianBtn').onclick = openMeridianDemo;
+$('heroDropzone').onclick = () => $('heroFileInput').click();
+$('heroDropzone').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('heroFileInput').click(); } };
+$('heroFileInput').onchange = e => { ingestHeroFiles(e.target.files); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => $('heroDropzone').addEventListener(ev, e => { e.preventDefault(); $('heroDropzone').classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => $('heroDropzone').addEventListener(ev, e => { e.preventDefault(); $('heroDropzone').classList.remove('over'); }));
+$('heroDropzone').addEventListener('drop', e => ingestHeroFiles(e.dataTransfer.files));
+
 document.querySelectorAll('#retrievalSeg button').forEach(btn => {
   btn.onclick = () => {
     document.querySelectorAll('#retrievalSeg button').forEach(b => b.classList.remove('active'));
@@ -1040,50 +1174,21 @@ document.querySelectorAll('#uploadModeSeg button').forEach(btn => {
     document.querySelectorAll('#uploadModeSeg button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     uploadMode = btn.dataset.umode;
-    $('dropzoneTitle').textContent = uploadMode === 'append'
-      ? 'Drop files to add or overwrite in current workspace'
-      : 'Drop files to create a brand-new isolated workspace';
   };
 });
-async function runSampleIngestion() {
-  const btn = $('sampleIngestBtn');
-  if (btn) btn.disabled = true;
-  $('uploadStatus').textContent = 'Running full pipeline: parsing PDF/DOCX/HTML/CSV/MD, deduplicating & auto-tuning 128/256/384t…';
-  $('modalBackdrop').classList.add('open');
-  try {
-    const resp = await fetch('/workspaces/ingest-sample', { method: 'POST' });
-    const data = await resp.json();
-    if (!resp.ok) throw new Error(data.detail || 'Sample ingestion failed');
-    setWorkspace(data);
-    const c = data.cleaning || {};
-    const t = data.tuning || {};
-    $('uploadStatus').textContent = 'Processed ' + (data.documents || []).length + ' multi-format files -> '
-      + data.chunks + ' chunks (' + ((c.exact_duplicates_removed || 0) + (c.near_duplicates_removed || 0))
-      + ' duplicates stripped, ' + (c.tables_preserved || 0) + ' tables preserved, winner '
-      + (t.selected_target_tokens || data.target_tokens || 256) + 't).';
-    $('thread').innerHTML = '<div class="empty">Multi-format workspace <strong>' + esc(data.name) + '</strong> indexed (' + data.chunks + ' chunks). Close this report to query the new PDF, DOCX, HTML and CSV documents, or click Reset Demo anytime.</div>';
-    $('passages').innerHTML = '<div class="empty">Retrieved passages from the ingested workspace will appear here.</div>';
-  } catch (e) {
-    $('uploadStatus').textContent = 'Sample ingestion error: ' + e.message;
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-$('resetDemoBtn').onclick = resetDemoWorkspace;
-$('sampleIngestBtn').onclick = runSampleIngestion;
 $('askForm').onsubmit = e => { e.preventDefault(); runQuery($('qInput').value); };
 $('openUploadBtn').onclick = () => $('modalBackdrop').classList.add('open');
 $('inspectReportBtn').onclick = () => $('modalBackdrop').classList.add('open');
+$('bannerReportBtn').onclick = () => $('modalBackdrop').classList.add('open');
 $('closeModalBtn').onclick = () => $('modalBackdrop').classList.remove('open');
 $('modalBackdrop').onclick = e => { if (e.target === $('modalBackdrop')) $('modalBackdrop').classList.remove('open'); };
 $('dropzone').onclick = () => $('fileInput').click();
-$('fileInput').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+$('fileInput').onchange = e => { uploadModalFiles(e.target.files); e.target.value = ''; };
 ['dragenter', 'dragover'].forEach(ev => $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => $('dropzone').addEventListener(ev, e => { e.preventDefault(); $('dropzone').classList.remove('over'); }));
-$('dropzone').addEventListener('drop', e => uploadFiles(e.dataTransfer.files));
+$('dropzone').addEventListener('drop', e => uploadModalFiles(e.dataTransfer.files));
 
-boot();
+fetch('/health').then(r => r.json()).then(h => { if (h.default_workspace) defaultWsId = h.default_workspace; }).catch(() => {});
 </script>
 </body>
 </html>
